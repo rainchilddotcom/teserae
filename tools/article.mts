@@ -1,0 +1,77 @@
+// Fills in the boss key's article. Its listings are cut from the disassembly
+// and from the real source on every build, so they cannot go out of date.
+//   {{asm 00554-00562 01532}}              address ranges in the disassembly
+//   {{ts core/game.ts :: first :: last}}   lines, by the text they start with,
+//                                          and &&& between one piece and the next
+import { readFileSync } from 'node:fs';
+
+const root = new URL('../', import.meta.url);
+const read = (path: string) => readFileSync(new URL(path, root), 'utf8').replace(/\r/g, '');
+
+const symbols = new Map((JSON.parse(read('disasm/symbols_full.json')) as { name: string; val: number }[]).map((s) => [s.val, s.name]));
+/** The original's own name for an address, if it has one, or for one just before. */
+function nameOf(address: number): string | undefined {
+  if (symbols.has(address)) return symbols.get(address);
+  return symbols.has(address - 2) ? `${symbols.get(address - 2)}+2` : undefined;
+}
+
+const code = new Map<number, string>();
+for (const line of read('disasm/code_disasm.asm').split('\n')) {
+  const m = line.match(/^\s+([0-9a-f]{5}): (?:[0-9a-f]{4}\s+)+(.*)$/);
+  if (m) code.set(parseInt(m[1], 16), m[2]);
+}
+/** Places jumped to that have no name of their own get one, such as .1544 */
+const targets = new Set<number>();
+for (const text of code.values()) {
+  const m = text.match(/^(?:b|db)\w+(?:\.\w)? .*\$([0-9a-f]{5})\b/);
+  if (m && !symbols.has(parseInt(m[1], 16))) targets.add(parseInt(m[1], 16));
+}
+const local = (address: number) => `.${address.toString(16)}`;
+const label = (address: number) => symbols.get(address) ?? (targets.has(address) ? local(address) : undefined);
+
+function instruction(text: string): string {
+  const [body, note] = text.split(/\s*;\s*/);
+  const named = body
+    .replace(/\(\$([0-9a-f]{6})\)\.l/g, (all, a: string) => nameOf(parseInt(a, 16)) ?? all)
+    .replace(/(?<![#(])\$([0-9a-f]{5})\b/g, (all, a: string) => { const n = parseInt(a, 16); return nameOf(n) ?? (targets.has(n) ? local(n) : all); })
+    .replace(/#\$0*([0-9a-f])/g, '#$$$1');
+  const [op, ...rest] = named.trim().split(' ');
+  const hardware = note && /^[A-Z0-9_]+$/.test(note) ? `; ${note}` : '';
+  return `        ${op.padEnd(9)}${rest.join(' ').padEnd(hardware ? 22 : 0)}${hardware}`.trimEnd();
+}
+function asm(ranges: string): string {
+  return ranges.trim().split(/\s+/).map((range) => {
+    const [from, to = from] = range.split('-').map((a) => parseInt(a, 16));
+    const addresses = [...code.keys()].filter((a) => a >= from && a <= to);
+    if (addresses[0] !== from || addresses.at(-1) !== to) throw new Error(`article: no instructions at ${range}`);
+    return addresses.map((a) => (label(a) ? `${label(a)}:\n` : '') + instruction(code.get(a)!)).join('\n');
+  }).join('\n        ...\n');
+}
+
+const ts = (spec: string) => spec.split('&&&').map(tsPiece).join('\n\n');
+function tsPiece(spec: string): string {
+  const [file, first, last] = spec.split('::').map((s) => s.trim());
+  const lines = read(`src/${file}`).split('\n');
+  const starts = lines.flatMap((l, i) => (l.trim().startsWith(first) ? [i] : []));
+  if (starts.length !== 1) throw new Error(`article: "${first}" is on ${starts.length} lines of ${file}`);
+  const from = starts[0], indent = lines[from].search(/\S/);
+  // A closing brace must match the indentation of the line that opened the block.
+  const to = lines.findIndex((l, i) => i >= from && l.trim().startsWith(last) && (last !== '}' || l.search(/\S/) === indent));
+  if (to < 0) throw new Error(`article: "${last}" does not follow "${first}" in ${file}`);
+  return lines.slice(from, to + 1).map((l) => l.slice(indent)).join('\n');
+}
+
+const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function figure(title: string, text: string, comment: RegExp): string {
+  if (text.split('\n').length > 24) throw new Error(`article: a listing is too long:\n${text}`);
+  return `<figure><figcaption>${title}</figcaption><pre tabindex="0"><code>${escape(text).replace(comment, '<i>$&</i>')}</code></pre></figure>`;
+}
+
+export function buildArticle(): string {
+  const page = read('src/article/article.html')
+    .replace(/\{\{asm ([^}]+)\}\}/g, (_, ranges: string) => figure('68000, 1992', asm(ranges), /;.*$/gm))
+    .replace(/\{\{ts (.+?) ?\}\}(?=<\/div>)/g, (_, spec: string) => figure('TypeScript', ts(spec), /\/\*\*[\s\S]*?\*\/|\/\/.*$/gm));
+  if (page.includes('{{')) throw new Error('article: a listing was not filled in');
+  return page;
+}
+export const articleStyle = () => read('src/article/article.css');

@@ -103,6 +103,19 @@ export class Game {
   private showPicture(picture: Uint16Array) {
     for (const s of [this.invis, this.visscrn]) { s.fill(0); s.set(picture.subarray(0, 200 * LINE)); }
   }
+  /**
+   * Not in the original: the boss key's way out. Ends a game early, keeping a
+   * high score, and goes to the title.
+   */
+  giveUp() {
+    if (this.mode !== 'game') return;
+    this.keepHighScore();
+    this.paused = false;
+    this.pauseWait = 0;
+    this.enterTitle();
+  }
+  private keepHighScore() { if (this.score > this.highScore) this.highScore = this.score; }
+
   /** [codego] */
   private enterTitle() {
     this.mode = 'title';
@@ -182,7 +195,7 @@ export class Game {
   private land(): boolean {
     if (this.y === 0) {
       this.dead = true;
-      if (this.score > this.highScore) this.highScore = this.score;
+      this.keepHighScore();
       return false;
     }
     this.drawPiece();

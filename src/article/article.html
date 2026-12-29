@@ -1,0 +1,77 @@
+<header>
+  <p class="blog">Low Level Notes</p>
+  <p>Occasional posts about old machines and older code</p>
+</header>
+<main>
+<h1>Notes on self-modifying code and other 1992 habits</h1>
+<p class="meta">Filed under: 68000, reverse engineering, TypeScript</p>
+
+<p>I have been porting a small Atari ST program from 1992 to TypeScript. The source is long gone, so the work starts from a disassembly. It is about 4,000 lines of 68000 code written by people who had 8 MHz, no memory protection and nobody to review their pull requests.</p>
+<p>The program is <i>Teserae</i>, a falling-blocks puzzle with a lot going on in the background. These are the parts I found most useful to think about. The listings come from the real binary, and the names in them are the authors' own, because the symbol table was left in the file.</p>
+
+<nav aria-label="In this post">
+  <b>In this post</b>
+  <ol>
+    <li><a href="#speed">The speed that would not reset</a></li>
+    <li><a href="#odds">Eight is easier than seven</a></li>
+    <li><a href="#logo">Sixteen copies of a logo</a></li>
+    <li><a href="#wallpaper">Drunk wallpaper</a></li>
+    <li><a href="#border">Drawing where you are not allowed</a></li>
+    <li><a href="#cursor">A mismatch nobody could see</a></li>
+    <li><a href="#tune">Nine minutes in nine kilobytes</a></li>
+    <li><a href="#backup">Always back up your source</a></li>
+  </ol>
+</nav>
+
+<h2 id="speed">The speed that would not reset</h2>
+<p>A counter decides when things move. Each frame adds one to it and masks off the high bits, and when the result is zero, a row goes by. A smaller mask means a faster game. The obvious design keeps that mask in a variable. The authors kept it inside the instruction.</p>
+<p>The first line below is the <code>andi.w</code> that does the masking. Its constant sits two bytes in, at <code>lev+2</code>. The routine <code>setlev</code> writes a new constant straight into it, so the code changes itself.</p>
+<div class="pair">{{asm 00554-00562 01532-0154e}}{{ts core/game.ts :: const SPEEDS :: const SPEEDS &&& core/game.ts :: /** [setlev] Level 1 :: } }}</div>
+<p>There is a gap in the list. It has a case for levels 2 to 6 and none for level 1, presumably because the program already starts with the right value. That holds exactly once. Finish a run on level 4, start again, and level 1 plays at level 4 speed. Then you reach level 2, its case runs, and everything slows down again.</p>
+<p>This is a normal initialisation bug, but it is harder to see here. A variable called <code>speed</code> invites the question of who resets it. A constant in the middle of an instruction does not.</p>
+
+<h2 id="odds">Eight is easier than seven</h2>
+<p>There are seven shapes to choose from. Picking one of seven fairly needs a division, or a retry loop. Picking one of eight needs a single AND, so the shape table has eight entries and one shape is in it twice.</p>
+<div class="pair">{{asm 003ea-00402}}{{ts core/random.ts :: next(): number { :: shape(): number }}</div>
+<table>
+  <thead><tr><th>Shape</th><th>Entries in the table</th><th>Chance</th></tr></thead>
+  <tbody><tr><td>One of the two L shapes</td><td>2</td><td>25%</td></tr><tr><td>Each of the other six</td><td>1</td><td>12.5%</td></tr></tbody>
+</table>
+<p>It also uses the operating system's random number generator, and the bits it keeps repeat after 2,048 draws. The seed only chooses where in that one sequence you begin.</p>
+
+<h2 id="logo">Sixteen copies of a logo</h2>
+<p>The ST has no hardware scrolling, and its screen memory packs 16 pixels into each word. Moving a picture by one pixel means shifting every word of it. The logo wobbles by a different amount on every line, which is too much shifting to do 50 times a second.</p>
+<p>So it is all done once, at startup. The program makes 16 copies of the logo, each one pixel further along than the last. Drawing a line is then a table lookup and a straight copy.</p>
+<div class="pair">{{asm 03196-031ac 03248-03254}}{{ts core/effects.ts :: for (let y = 0; y < 32; y++) { :: } }}</div>
+<p>Each copy takes 5,120 bytes, so the set costs 80 KB on a machine that often had 512 KB in total. In the port, the shifts are effectively free and the table is gone.</p>
+
+<h2 id="wallpaper">Drunk wallpaper</h2>
+<p>The background is an animated pattern that drifts about in both directions behind everything else. It looks far too expensive. Two tricks make it cheap.</p>
+<p>First, the ST splits each pixel's colour across four bitplanes, and the pattern lives alone in one of them. It can be redrawn without touching the other three, so nothing in front needs repairing. Second, the pattern is 32 pixels wide, which is exactly one register. Rotating the register scrolls the pattern, and what falls off one side comes back on the other.</p>
+<div class="pair">{{asm 022c2-022da}}{{ts core/effects.ts :: const from = this.source + r * LINE; :: const left = }}</div>
+<p>The horizontal path has 189 steps and the vertical path has 230. Each one restarts at a point where the pattern lines up with itself, so you cannot see the join. The two lengths share no common factor, so the combined movement takes 43,470 frames to repeat. That is about 14 and a half minutes from two small tables.</p>
+
+<h2 id="border">Drawing where you are not allowed</h2>
+<p>An ST screen is 200 lines tall, with a blank border below it. The video chip decides to stop drawing at a particular moment. If you switch it from 50 Hz to 60 Hz just before that moment and back just after, it never notices that it was supposed to stop, and you get around 47 more lines.</p>
+<p>The switch has to land within a few processor cycles. An interrupt is not that punctual, so the code finishes the job by hand.</p>
+<div class="pair">{{asm 033d0-033e8 03420-03426 0342c}}{{ts video/picture.ts :: export const WIDTH = 320 :: const BORDER = 200; }}</div>
+<p>It reads the position of the beam, then uses that number to jump into the middle of a row of <code>nop</code> instructions. The later the interrupt arrived, the more of them it skips, so whatever comes next always happens at the same time. I am very fond of this. In the port, it is a constant.</p>
+
+<h2 id="cursor">A mismatch nobody could see</h2>
+<p>The title screen has a blinking cursor. Before drawing it, the program saves what was underneath, and later puts it back. It saves 16-bit words and restores 32-bit ones.</p>
+<div class="pair">{{asm 01fc6-01fca 019d8-019dc}}{{ts core/title.ts :: private restoreUnderCursor() :: } }}</div>
+<p>So it puts back the wrong data, in the wrong place, for as long as the program has existed. It has never mattered, because the cursor is only ever over blank screen, and restoring the wrong zeros looks the same as restoring the right ones. The port copies the mistake, and a test puts something under the cursor to prove it.</p>
+
+<h2 id="tune">Nine minutes in nine kilobytes</h2>
+<p>The music file is 9,520 bytes, including the code that plays it. The tune runs for 9 minutes and 20 seconds before it loops. There is no audio in it, only patterns, instruments and a list of what to play next.</p>
+<p>It turned out to be older than the program. It is <i>Atomix (Cybermind)</i> by Mad Max, and an archive of ST music dates it to 1990. I ran both copies side by side and they send identical instructions to the sound chip. The program thanks a good number of people in its scrolling message, but does not mention where the music came from.</p>
+
+<h2 id="backup">Always back up your source</h2>
+<p>That same message contains a short tragedy. Part way through writing it, one of the authors saved over his own source code for another project. There was a hurried drive to a friend's house for an uncompacted copy of the program, and an attempt to turn it back into source. After a while he gave up and rewrote it. His advice to readers is never to erase your own source code.</p>
+<p>I read that while turning his other program back into source, some decades later. Commit early.</p>
+
+<footer>
+  <p>Teserae is by The Albanian Sausage Corporation. Code by Ste B, graphics by The Outrunner, scroller font by Spaz. Music by Mad Max (Jochen Hippel).</p>
+  <p><a href="#" id="older">Older posts</a></p>
+</footer>
+</main>

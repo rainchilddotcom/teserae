@@ -30,11 +30,12 @@ A browser version of Teserae (Atari ST, 1992) that plays, looks and sounds like 
 | **F2** | Double-chance L | **On** | On: shape 7 duplicates shape 1 | Off: seven shapes, equally likely |
 | **F3** | True random pieces | **Off** | Off: the ST's fixed 2,048-draw sequence | On: browser random numbers |
 | **F4** | Rotate while moving | **On** | Off: tapping Space cancels a held direction | On: the held direction carries on |
-| **F5** | Music | **On** | On | Off: silent |
+| **F5** | Music | **On** | On | Off: silent. The **M** key also switches it during play, on the title and while paused. The tune keeps its place in time while muted |
 | **F6** | Save high score | **On** | Off: forgotten on exit | On: kept in `localStorage` |
 | **F7** | Up arrow rotates | **On** | Off: only Space rotates | On: Up also rotates, for one-handed play. It must not start a game |
 | **F8** | CRT monitor look | **On** | Off: plain square pixels | On: a CRT pixel overlay, the ST's overscan border on every side, and a physical monitor bezel around it |
 | **F9** | Help works on the title screen | **On** | Off: the title ignores Help, and only a game (including game over) can be left. Confirmed with the oracle | On: Help or Backspace also returns to the desktop from the title |
+| **F10** | Slower scroll text | **Off** until compared | Off: 8 pixels a frame (400 a second), 12.5 letters a second | On: 4 pixels a frame, half the speed. One pass of the text takes about 18 minutes instead of 9. It must switch live during play, so the owner can compare the two and choose the default |
 
 Also planned for this phase, though not a toggle: a **controls screen**. The F1 *key* (not toggle F1 above) pauses the game and lists the keys; F1 or Escape closes it and the game carries on. The Desk menu shows the same list, because on a Mac F1 usually needs Fn. The page must stop the browser opening its own help.
 
@@ -42,7 +43,8 @@ More may be added. Rules:
 
 - `core` takes these as plain options and never reads storage itself.
 - F8 and F9 belong to the shell and do not touch `core`. F8 must only ever change how the finished picture is shown. Draw our own bezel, with no Atari logo or name.
-- With F1, F4 and F7 off, F2 on and F3 off, `core` must match the original exactly. The tests in section 11 always use those settings, whatever the player defaults are.
+- F8's side borders: the original opens only the **lower** border (it switches the sync register once a frame, never on each line), so the scroll text, wallpaper and logo stop at 320 pixels. But an ST fills its borders with **colour 0**, so the blue bar behind the scroller (10.3) carries on to both edges of the monitor. Everywhere else colour 0 is black. Below the last opened line, the border is colour 0 too.
+- With F1, F4, F7 and F10 off, F2 on and F3 off, `core` must match the original exactly. The tests in section 11 always use those settings, whatever the player defaults are.
 
 ### 1.2 Platform **[choice]**
 
@@ -308,16 +310,17 @@ If `tetcnt > 0`, subtract 1, then set `pal3[1]`: 8→`666`, 7→`555`, 6→`444`
 
 Escape instantly swaps the whole page for a harmless-looking technical blog article. **Escape again returns to exactly where you were.**
 
-- It works everywhere: the desktop, the title screen, play, pause and game over.
+- It works everywhere: the desktop, the title screen, play, pause and game over. So Escape does nothing else anywhere; the desktop's readme closes with its close box or Enter.
 - **Everything freezes, unlike the original's pause:** no frames run, the effects stop and the music is silent. On return, the music carries on from the same point.
 - Set `lastKey = 0` on return. If the game was paused with P, it is still paused.
 - The browser tab's title and icon change too, and change back afterwards.
 - Switch within one browser refresh, with no animation. Build the article at startup so nothing has to load.
 - The article scrolls normally. While it is showing, no other key reaches the game.
+- Links in the article never change the address bar or history. The page's own address still says what it is, which we cannot hide.
 - At the bottom, a plain "Older posts" link leaves the game and goes to the title screen. **[choice]** The current score still counts towards the high score.
 - It is a separate page layer and never touches the game's buffers, so the oracle comparison is unaffected.
 
-**The article.** An invented blog, plain and slightly dull at first glance, with real content. Working title: *Notes on self-modifying code and other 1992 habits*. No real names beyond the credits already in the game, no real company branding, and no invented quotes.
+**The article.** An invented blog, plain and slightly dull at first glance, with real content. Working title: *Notes on self-modifying code and other 1992 habits*. No real names beyond the credits, including the music's, no real company branding, and no invented quotes.
 
 Each section has a short story, the original 68000 code, and the matching TypeScript:
 
@@ -328,9 +331,11 @@ Each section has a short story, the original 68000 code, and the matching TypeSc
 | Sixteen copies of a logo | `preshift`, `bytebend` | Trading memory for speed |
 | Drunk wallpaper | `stars` | One bitplane, and loops that join invisibly |
 | Drawing where you are not allowed | `noborder` | Opening the lower border |
+| A mismatch nobody could see | `cursrout`, `textdis` | The cursor saves words and restores longs |
+| Nine minutes in nine kilobytes | none | The uncredited tune, and how it was identified |
 | Always back up your source | none | The lost source code, from the scroll text |
 
-- The build takes the 68000 snippets from `disasm/code_disasm.asm` and the TypeScript from marked regions of the real source, so neither can drift out of date. **[choice]**
+- The article is `src/article/`. The build (`tools/article.mts`) cuts its listings from `disasm/code_disasm.asm` and from the real source, found by the text of their first and last lines, so neither can drift out of date. The 68000 listings use the original's own symbol names. If a listing cannot be found, the build fails. **[choice]**
 - Keep snippets to about 15 lines.
 
 ---
@@ -605,7 +610,7 @@ Generated from the files already in `assets/` by one build script and embedded i
 
 Text offsets are relative to the end of the 28-byte program header.
 
-Credit in the desktop's `Desk → About` box: The Albanian Sausage Corporation; code Ste B, graphics The Outrunner (Nick), font Spaz. The readme invites people to copy the game, but the origin and rights of the tune are unknown. Check that before publishing the game anywhere.
+Credit in the desktop's `Desk → About` box: The Albanian Sausage Corporation; code Ste B, graphics The Outrunner (Nick), font Spaz, music Mad Max (Jochen Hippel). The original's readme invites people to copy the game, but that does not cover reusing its parts, and the music's rights are separate (10.5). Settle both before publishing the game anywhere.
 
 ---
 
@@ -617,7 +622,7 @@ Credit in the desktop's `Desk → About` box: The Albanian Sausage Corporation; 
 | 2 | Game core and drawing (**done**) | The main test shows zero differences |
 | 3 | Picture and shell (**done**) | It boots from the desktop and is playable in a browser at 50 Hz |
 | 4 | Music (**done**) | The register dump loops and plays |
-| 5 | Finish phase A | The desktop, boss key, credits and single-file build work, and the project owner has played it |
+| 5 | Finish phase A (**done**; the owner played it and found it authentic) | The desktop, boss key, credits and single-file build work, and the project owner has played it |
 | 6 | Phase B toggles | Settings screen, `localStorage`, one test per toggle |
 
 If the oracle contradicts this spec, the oracle is right: fix the spec, then the code.

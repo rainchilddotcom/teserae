@@ -18,6 +18,8 @@ export class Machine {
   readonly desktop: Desktop;
   readonly keyboard = new Keyboard();
   game: Game | undefined;
+  /** The boss key: while true, the page shows the article and nothing here moves. */
+  boss = false;
   private booting = 0;
   private black = 0;
   private readonly picture = new Picture();
@@ -41,6 +43,20 @@ export class Machine {
 
   // ---- input -----------------------------------------------------------
 
+  toggleBoss() {
+    this.boss = !this.boss;
+    this.keyboard.clear();
+    this.desktop.release();
+  }
+  /** The article's "Older posts" link: back to the title, ending any game. */
+  leaveArticle() {
+    if (!this.boss) return;
+    this.toggleBoss();
+    if (this.where !== 'game') return;
+    this.game!.giveUp();
+    this.black = SCENE_BLACK;
+  }
+
   act(action: Action) {
     if (action !== 'boot' || this.where !== 'desktop') return;
     this.booting = BEE_FRAMES + BOOT_BLACK;
@@ -50,6 +66,11 @@ export class Machine {
   click(x: number, y: number) { if (this.where === 'desktop') this.act(this.desktop.click(x, y)); }
   /** Returns true if the key means something here, so the browser should ignore it. */
   keyDown(code: string, repeat: boolean): boolean {
+    if (code === 'Escape') {
+      if (!repeat) this.toggleBoss();
+      return true;
+    }
+    if (this.boss) return false;
     if (this.where === 'desktop') {
       const { used, action } = this.desktop.key(code);
       if (!repeat) this.act(action);
@@ -58,12 +79,13 @@ export class Machine {
     if (!repeat) this.keyboard.down(code);
     return stKey(code) !== undefined;
   }
-  keyUp(code: string) { if (this.where !== 'desktop') this.keyboard.up(code); }
+  keyUp(code: string) { if (!this.boss && this.where !== 'desktop') this.keyboard.up(code); }
 
   // ---- time ------------------------------------------------------------
 
   /** One fiftieth of a second. */
   frame() {
+    if (this.boss) return;
     if (this.booting) { this.boot(); return; }
     const g = this.game;
     if (!g) { this.desktop.tick(); this.desktop.draw(this.pixels); return; }

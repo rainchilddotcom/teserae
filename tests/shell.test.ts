@@ -47,7 +47,7 @@ test('the desktop: missing the icon does nothing, Enter boots, and the readme op
   assert.equal(m.desktop.view, 'readme');
   m.keyDown('PageDown', false);
   assert.ok(m.desktop.scroll > 0);
-  m.keyDown('Escape', false);
+  m.keyDown('Enter', false);
   assert.equal(m.desktop.view, 'files');
   m.keyDown('ArrowLeft', false);
   m.keyDown('Enter', false);
@@ -112,7 +112,7 @@ test('the readme fits its window with no words lost', () => {
 
 test('the built page is one self-contained file, and its game plays exactly like the source', () => {
   const page = buildPage();
-  assert.doesNotMatch(page, /<(link|img|iframe)|<script[^>]+src=|https?:\/\//);
+  assert.doesNotMatch(page, /<(img|iframe)|<link(?![^>]+href="data:)|<script[^>]+src=|https?:\/\/(?!www\.w3\.org\/2000\/svg)/);
   const code = page.split('<script type="module">')[1].split('</script>')[0];
   // Run everything but main.ts, which needs a browser.
   const library = code.slice(0, code.lastIndexOf('const module0 = '));

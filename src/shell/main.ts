@@ -46,9 +46,36 @@ function resize() {
   canvas.style.height = `${HEIGHT * scale}px`;
 }
 
+// ---- the boss key ----
+const article = $('article'), icon = $<HTMLLinkElement>('icon'), title = document.title;
+const svg = (body: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">${body}</svg>`)}`;
+const GAME_ICON = svg('<path fill="#0c0" d="M0 0h16v16H0z"/><path d="M6 3h4v4h4v5H2V7h4z"/>');
+const BLOG_ICON = svg('<path fill="#57606a" d="M2 1h12v14H2z"/><path stroke="#fff" d="M4 4.5h8M4 7.5h8M4 10.5h5"/>');
+
+/** Make the page match the machine. Everything is already loaded, so it is instant. */
+function showBoss() {
+  const on = machine.boss;
+  if (article.hidden !== on) return;
+  article.hidden = !on;
+  $('game').hidden = on;
+  document.title = on ? `${article.querySelector('h1')!.textContent} | Low Level Notes` : title;
+  icon.href = on ? BLOG_ICON : GAME_ICON;
+  speaker.hold(on || document.hidden);
+  clock.reset();
+  if (on) article.focus({ preventScroll: true });
+  else resize();
+}
+article.addEventListener('click', (e) => {
+  const link = (e.target as Element).closest('a');
+  if (!link) return;
+  e.preventDefault(); // keep the links out of the address bar and history
+  if (link.id === 'older') { machine.leaveArticle(); showBoss(); } else article.querySelector(link.hash)?.scrollIntoView();
+});
+
 let shown = '';
 function tick(now: number) {
   requestAnimationFrame(tick);
+  if (machine.boss) return;
   const n = clock.frames(now);
   for (let i = 0; i < n; i++) machine.frame();
   if (n) context.putImageData(image, 0, 0);
@@ -61,7 +88,7 @@ function tick(now: number) {
 }
 
 /** Call after any click or key press that might have booted the game. */
-const unlockSound = () => { if (machine.where !== 'desktop') speaker.unlock(); };
+const unlockSound = () => { if (machine.where !== 'desktop' && !machine.boss) speaker.unlock(); };
 
 const position = (e: MouseEvent): [number, number] => {
   const r = canvas.getBoundingClientRect();
@@ -72,13 +99,14 @@ addEventListener('resize', resize);
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   // Leave Enter and Space alone when a button has the focus.
-  if (e.target instanceof HTMLButtonElement && machine.where === 'desktop') return;
+  if (e.code !== 'Escape' && e.target instanceof HTMLButtonElement && machine.where === 'desktop') return;
   if (machine.keyDown(e.code, e.repeat)) e.preventDefault();
+  showBoss();
   unlockSound();
 });
 addEventListener('keyup', (e) => machine.keyUp(e.code));
 addEventListener('blur', () => machine.keyboard.clear());
-document.addEventListener('visibilitychange', () => { clock.reset(); speaker.hold(document.hidden); });
+document.addEventListener('visibilitychange', () => { clock.reset(); speaker.hold(document.hidden || machine.boss); });
 canvas.addEventListener('pointermove', (e) => machine.desktop.move(...position(e)));
 canvas.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
@@ -92,5 +120,6 @@ canvas.addEventListener('wheel', (e) => { machine.desktop.scrollBy(Math.sign(e.d
 $('run').addEventListener('click', () => { machine.act(machine.desktop.open('game')); unlockSound(); $('run').blur(); });
 $('read').addEventListener('click', () => { machine.desktop.open('readme'); $('read').blur(); });
 
+icon.href = GAME_ICON;
 resize();
 requestAnimationFrame(tick);

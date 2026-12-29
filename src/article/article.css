@@ -1,0 +1,23 @@
+  #article { position: fixed; inset: 0; overflow: auto; background: #fff; color: #24292f; font: 17px/1.6 system-ui, "Segoe UI", sans-serif; outline: none; }
+  #article header { border-bottom: 1px solid #d8dee4; padding: 18px max(20px, calc(50% - 580px)); color: #57606a; font-size: 15px; }
+  #article header p { margin: 0; }
+  #article .blog { color: #24292f; font-size: 20px; font-weight: 600; }
+  #article main { max-width: 1200px; margin: 0 auto; padding: 32px 20px 64px; }
+  #article h1 { font-size: 34px; line-height: 1.2; margin: 0 0 8px; max-width: 24em; }
+  #article h2 { font-size: 23px; line-height: 1.3; margin: 48px 0 8px; }
+  #article main > p, #article footer p { max-width: 44em; }
+  #article .meta { color: #57606a; font-size: 15px; margin: 0 0 28px; }
+  #article a { color: #0550ae; }
+  #article nav { margin: 28px 0; }
+  #article nav ol { margin: 6px 0 0; padding-left: 24px; }
+  #article code { font: 0.9em ui-monospace, Consolas, Menlo, monospace; background: #f3f4f6; padding: 1px 4px; border-radius: 3px; }
+  #article .pair { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 16px; margin: 20px 0; }
+  #article figure { margin: 0; min-width: 0; }
+  #article figcaption { color: #57606a; font-size: 14px; margin-bottom: 4px; }
+  #article pre { margin: 0; font-size: 13px; line-height: 1.5; padding: 12px 14px; overflow-x: auto; background: #f6f8fa; border: 1px solid #d8dee4; border-radius: 4px; }
+  #article pre code { background: none; padding: 0; font-size: inherit; }
+  #article pre i { color: #57606a; font-style: normal; }
+  #article table { border-collapse: collapse; margin: 20px 0; font-size: 16px; }
+  #article th, #article td { border: 1px solid #d8dee4; padding: 6px 12px; text-align: left; }
+  #article footer { border-top: 1px solid #d8dee4; margin-top: 56px; padding-top: 12px; color: #57606a; font-size: 15px; }
+  @media (max-width: 860px) { #article .pair { grid-template-columns: minmax(0, 1fr); } }

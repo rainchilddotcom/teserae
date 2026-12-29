@@ -16,8 +16,8 @@ A faithful browser reimplementation, in progress, of **Teserae**, a 1992 Atari S
 | 2. New game core, matching the original frame for frame | Done |
 | 3. Playable in a browser, booting from an ST-style desktop | Done |
 | 4. Music | Done |
-| 5. Boss key, credits, single-file build | Next |
-| 6. Optional gameplay toggles | To do |
+| 5. Boss key, credits, single-file build | Done |
+| 6. Optional gameplay toggles | Next |
 
 **It is playable, with music.**
 
@@ -31,11 +31,12 @@ Run `npm run build`, then open `dist/teserae.html`. It is a single file and work
 | Space | Rotate; start a game |
 | Down | Drop faster |
 | P | Pause |
+| Escape | Toggles Boss Screen: hides the game behind an interesting blog post with some fun facts about the game and code |
 | Backspace (delete on a Mac) | Leave the game (Help on the ST) |
 
 ## How we know it is faithful
 
-`tools/oracle/` contains a small 68000 interpreter that runs the real 1992 program. The tests give the original and the new version the same key presses and the same random seed, then compare both screen buffers, the board, the score and the palettes after every frame. The final picture is also compared pixel by pixel, including the colours that change from line to line. The music is a register dump: the instructions the original's own player sends to the sound chip, much like a MIDI file. It is checked against it through two full loops of the tune. Across more than 90,000 frames there are no differences, original bugs included.
+`tools/oracle/` contains a small 68000 interpreter that runs the real 1992 program. The tests give the original and the new version the same key presses and the same random seed, then compare both screen buffers, the board, the score and the palettes after every frame. The final picture is also compared pixel by pixel, including the colours that change from line to line. The music is a register dump: the instructions the original's own player sends to the sound chip, much like a MIDI file. It is checked against it through two full loops of the tune. A bot also plays a whole game on both at once, up to the top level. Across more than 90,000 frames there are no differences, original bugs included.
 
 ## Running it
 
@@ -63,6 +64,7 @@ node tools/analyze_prg.js
 | `src/core/` | The new game: rules, effects and drawing, with no browser code |
 | `src/video/` | Turns the game's screens into pixels, with its line-by-line colours |
 | `src/sound/` | The ST's sound chip, and the player for the tune, which is chip instructions rather than sound |
+| `src/article/` | The boss key's blog post. Its code listings are filled in by the build |
 | `src/shell/` | The desktop, booting, keyboard, timing, sound output and page |
 | `tests/` | Tests, including the side-by-side comparison |
 | `tools/oracle/` | The interpreter. `cpu68000.ts` is reusable elsewhere |

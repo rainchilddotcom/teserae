@@ -6,6 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { articleStyle, buildArticle } from './article.mts';
 import { loadAssets } from './assets.mts';
 import { TUNE_START, dumpTune } from './oracle/music.ts';
 
@@ -53,7 +54,8 @@ export function buildPage(): string {
   tune ??= { gzip: gzipSync(dumpTune(), { level: 9 }).toString('base64'), loopTo: TUNE_START };
   const inScript = (s: string) => s.replace(/<\/(script)/gi, '<\\/$1');
   const data = inScript(JSON.stringify({ readme, assets, tune })), code = inScript(bundle(new URL('src/shell/main.ts', root)));
-  return readFileSync(new URL('src/index.html', root), 'utf8').replace('%DATA%', () => data).replace('%CODE%', () => code);
+  return readFileSync(new URL('src/index.html', root), 'utf8').replace('%STYLE%', articleStyle).replace('%ARTICLE%', buildArticle)
+    .replace('%DATA%', () => data).replace('%CODE%', () => code);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

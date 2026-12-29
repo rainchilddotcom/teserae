@@ -128,7 +128,7 @@ export class Desktop {
       else if (code === 'ArrowUp') this.scrollBy(-1);
       else if (code === 'PageDown' || (code === 'Space' && this.view === 'readme')) this.scrollBy(ROWS - 1);
       else if (code === 'PageUp') this.scrollBy(1 - ROWS);
-      else if (code === 'Escape' || code === 'Enter') { this.view = 'files'; this.release(); }
+      else if (code === 'Enter' || code === 'NumpadEnter') { this.view = 'files'; this.release(); }
       else return { used: false };
       return used;
     }
