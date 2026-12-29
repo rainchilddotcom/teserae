@@ -1,0 +1,177 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { Script, createContext } from 'node:vm';
+import { KEY } from '../src/core/game.ts';
+import { Clock } from '../src/shell/clock.ts';
+import { wrap } from '../src/shell/desktop.ts';
+import { Keyboard } from '../src/shell/keys.ts';
+import { Machine } from '../src/shell/machine.ts';
+import { BLACK } from '../src/shell/paint.ts';
+import { loadAssets } from '../tools/assets.mts';
+import { buildPage } from '../tools/build.mts';
+
+const README = readFileSync(new URL('../original/Read_me.txt', import.meta.url), 'latin1');
+const assets = loadAssets();
+const machine = () => new Machine(assets, README, () => 1);
+const run = (m: Machine, n: number) => { for (let i = 0; i < n; i++) m.frame(); };
+const isBlack = (m: Machine) => m.pixels.every((p) => p === BLACK);
+function booted() {
+  const m = machine();
+  m.click(136, 72);
+  run(m, 60);
+  assert.equal(m.where, 'title');
+  return m;
+}
+const tap = (m: Machine, code: string) => { m.keyDown(code, false); m.frame(); m.keyUp(code); m.frame(); };
+
+test('clicking TESERAE.PRG boots to the title, through a black screen', () => {
+  const m = machine();
+  assert.equal(m.where, 'desktop');
+  m.click(136, 72);
+  assert.equal(m.where, 'booting');
+  run(m, 5);
+  assert.ok(!isBlack(m));
+  run(m, 30);
+  assert.ok(isBlack(m));
+  run(m, 25);
+  assert.equal(m.where, 'title');
+  assert.ok(!isBlack(m));
+});
+
+test('the desktop: missing the icon does nothing, Enter boots, and the readme opens and closes', () => {
+  const m = machine();
+  m.click(300, 200);
+  assert.equal(m.where, 'desktop');
+  m.click(244, 72);
+  assert.equal(m.desktop.view, 'readme');
+  m.keyDown('PageDown', false);
+  assert.ok(m.desktop.scroll > 0);
+  m.keyDown('Escape', false);
+  assert.equal(m.desktop.view, 'files');
+  m.keyDown('ArrowLeft', false);
+  m.keyDown('Enter', false);
+  assert.equal(m.where, 'booting');
+});
+
+test('Space starts a game after half a second of black, and Help returns to the desktop', () => {
+  const m = booted();
+  m.keyDown('Space', false);
+  m.frame();
+  assert.equal(m.where, 'game');
+  let black = 0;
+  while (isBlack(m)) { black++; m.frame(); }
+  assert.equal(black, 25);
+  m.keyUp('Space');
+  run(m, 10);
+  tap(m, 'Backspace');
+  assert.equal(m.where, 'desktop');
+  assert.ok(!isBlack(m));
+  m.keyDown('Enter', false);
+  run(m, 60);
+  assert.equal(m.where, 'title');
+});
+
+test('keys: the game sees the last byte sent, and the browser\'s own repeat is ignored', () => {
+  const k = new Keyboard();
+  k.down('ArrowLeft');
+  assert.equal(k.last, KEY.left);
+  k.down('Space');
+  k.up('Space');
+  assert.equal(k.last, KEY.space | 0x80, 'releasing one key hides another still held');
+  k.down('KeyQ');
+  assert.equal(k.last, KEY.space | 0x80);
+
+  const m = booted();
+  m.keyDown('ArrowLeft', false);
+  m.keyDown('Space', false);
+  m.keyDown('ArrowLeft', true);
+  assert.equal(m.keyboard.last, KEY.space);
+  assert.equal(m.keyDown('KeyQ', false), false, 'keys we do not use are left to the browser');
+});
+
+test('the clock gives 50 frames a second at any refresh rate, and forgets long pauses', () => {
+  for (const hz of [30, 50, 59.94, 60, 75, 120, 144, 240]) {
+    const c = new Clock();
+    let n = 0;
+    for (let i = 0; i <= hz * 20; i++) n += c.frames((i * 1000) / hz);
+    assert.ok(Math.abs(n - 1000) <= 1, `${hz} Hz gave ${n}`);
+  }
+  const c = new Clock();
+  c.frames(0);
+  assert.ok(c.frames(60_000) <= 5);
+  assert.equal(c.frames(60_020), 1);
+});
+
+test('the readme fits its window with no words lost', () => {
+  const lines = wrap(README, 35);
+  assert.ok(lines.every((l) => l.length <= 35), lines.find((l) => l.length > 35));
+  const words = (s: string) => s.split(/\s+/).filter(Boolean).join(' ');
+  assert.equal(words(lines.join('\n')), words(README));
+});
+
+test('the built page is one self-contained file, and its game plays exactly like the source', () => {
+  const page = buildPage();
+  assert.doesNotMatch(page, /<(link|img|iframe)|<script[^>]+src=|https?:\/\//);
+  const code = page.split('<script type="module">')[1].split('</script>')[0];
+  // Run everything but main.ts, which needs a browser.
+  const library = code.slice(0, code.lastIndexOf('const module0 = '));
+  const name = library.match(/const (module\d+) = \(\(\) => \{(?:(?!\n\}\)\(\);)[\s\S])*class Machine/)![1];
+  const box = createContext({ Uint8Array, Uint16Array, Int16Array, Uint32Array });
+  const Built = new Script(`${library}\n${name}.Machine`).runInContext(box) as typeof Machine;
+  const ours = machine(), theirs = new Built(assets, README, () => 1);
+  const script = ['Enter', '', 'Space', 'ArrowLeft', 'Space', 'ArrowDown', 'KeyP', 'KeyP', 'ArrowRight', 'Backspace'];
+  for (const key of script) for (const m of [ours, theirs]) {
+    if (key) m.keyDown(key, false);
+    run(m, 70);
+    if (key) m.keyUp(key);
+    run(m, 70);
+    if (m === theirs) assert.deepEqual(Buffer.from(theirs.pixels.buffer).equals(Buffer.from(ours.pixels.buffer)), true, `after ${key}`);
+  }
+});
+
+test('the readme scroll bar: drag, page, and hold the arrows', () => {
+  const m = machine(), d = m.desktop, x = 306, last = d.lines.length - 23;
+  const drag = (from: number, to: number) => { m.press(x, from); d.move(x, to); d.release(); m.click(x, to); };
+  d.open('readme');
+
+  drag(d.thumb.y + 4, 400); // well off the bottom of the screen
+  assert.equal(d.scroll, last);
+  assert.equal(d.view, 'readme', 'letting go outside the window does not close it');
+  assert.equal(d.thumb.y + d.thumb.h, 220, 'the thumb reaches the end of the track');
+  drag(d.thumb.y + 4, -50);
+  assert.equal(d.scroll, 0);
+
+  const grabbed = d.thumb.y + 10;
+  m.press(x, grabbed);
+  d.move(x, grabbed);
+  assert.equal(d.scroll, 0, 'the thumb does not jump when picked up');
+  for (let y = grabbed, seen = 0; y < grabbed + 60; y++) { d.move(x, y); assert.ok(d.scroll >= seen); seen = d.scroll; }
+  const kept = d.scroll;
+  d.release();
+  d.move(x, 30);
+  assert.equal(d.scroll, kept, 'moving after letting go does nothing');
+  m.click(x, 30);
+
+  d.scroll = 0;
+  m.press(x, 200);
+  d.release(); m.click(x, 200);
+  assert.equal(d.scroll, 22, 'below the thumb: down a page');
+  m.press(x, 41);
+  d.release(); m.click(x, 41);
+  assert.equal(d.scroll, 0, 'above it: up a page');
+
+  m.press(x, 225);
+  assert.equal(d.scroll, 1);
+  run(m, 14);
+  assert.equal(d.scroll, 1);
+  run(m, 10);
+  assert.ok(d.scroll > 3, 'holding an arrow repeats');
+  d.release();
+  const stopped = d.scroll;
+  run(m, 30);
+  assert.equal(d.scroll, stopped);
+  m.click(x, 225);
+  m.click(14, 22);
+  assert.equal(d.view, 'files', 'the close box still works');
+});

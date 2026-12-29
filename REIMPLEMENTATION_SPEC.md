@@ -32,11 +32,17 @@ A browser version of Teserae (Atari ST, 1992) that plays, looks and sounds like 
 | **F4** | Rotate while moving | **On** | Off: tapping Space cancels a held direction | On: the held direction carries on |
 | **F5** | Music | **On** | On | Off: silent |
 | **F6** | Save high score | **On** | Off: forgotten on exit | On: kept in `localStorage` |
+| **F7** | Up arrow rotates | **On** | Off: only Space rotates | On: Up also rotates, for one-handed play. It must not start a game |
+| **F8** | CRT monitor look | **On** | Off: plain square pixels | On: a CRT pixel overlay, the ST's overscan border on every side, and a physical monitor bezel around it |
+| **F9** | Help works on the title screen | **On** | Off: the title ignores Help, and only a game (including game over) can be left. Confirmed with the oracle | On: Help or Backspace also returns to the desktop from the title |
+
+Also planned for this phase, though not a toggle: a **controls screen**. The F1 *key* (not toggle F1 above) pauses the game and lists the keys; F1 or Escape closes it and the game carries on. The Desk menu shows the same list, because on a Mac F1 usually needs Fn. The page must stop the browser opening its own help.
 
 More may be added. Rules:
 
 - `core` takes these as plain options and never reads storage itself.
-- With F1 and F4 off, F2 on and F3 off, `core` must match the original exactly. The tests in section 11 always use those settings, whatever the player defaults are.
+- F8 and F9 belong to the shell and do not touch `core`. F8 must only ever change how the finished picture is shown. Draw our own bezel, with no Atari logo or name.
+- With F1, F4 and F7 off, F2 on and F3 off, `core` must match the original exactly. The tests in section 11 always use those settings, whatever the player defaults are.
 
 ### 1.2 Platform **[choice]**
 
@@ -105,7 +111,7 @@ The original ignores the operating system and polls the keyboard chip's data reg
 | Rotate, start | Space | `0x39` |
 | Pause | P | `0x19` |
 | Boss key | Escape, handled by the shell (6.10) and never sent to `lastKey` | none |
-| Exit to desktop | Help, or H on keyboards without one **[choice]** | `0x62` |
+| Exit to desktop | Help, or Backspace on keyboards without one **[choice]** | `0x62` |
 
 Consequence to keep: tapping Space while holding Right stops the movement, because the last byte is now "Space released".
 
@@ -449,7 +455,8 @@ The page opens on a homage to the Atari ST's green desktop, with the floppy alre
 - **Open window:** titled `A:\`, with two files: `TESERAE.PRG` and `READ_ME.TXT`.
 - **`TESERAE.PRG`:** one click boots it; so does a double-click, or Enter, which works straight away because the file is already selected. The click also unlocks sound.
 - **Boot:** a busy-bee pointer and a black screen for about a second, then the title screen and music together. Repeated clicks must not boot it twice.
-- **`READ_ME.TXT`:** opens the original readme in a second window.
+- **`READ_ME.TXT`:** opens the original readme in a second window. Its scroll bar can be dragged, clicked above or below the thumb to move a page, or stepped with its arrows, which repeat while held.
+- **Look:** the bee is black and white. The disks and bin are drawn with some depth. A selected icon inverts inside its outline, so it keeps its size.
 - **Exit:** the original's Help key returned to the desktop, so ours does too. The music stops, and booting again starts the program afresh, apart from saved settings and the high score.
 - **Phase B:** `Desk → Control Panel` holds the toggles from 1.1.
 - The other menus and icons can be decoration.
@@ -524,7 +531,9 @@ Lines 200–239 use `pal3`, with **colour 0** replaced:
 
 `216 316 416 517 617 716 715 714 713 712 722 731 741 731 721 722 723 724`
 
-The oracle confirms all of these by running the real interrupt code. It does not model timing within a line, so the ones below line 200 could still be out by a line; only a cycle-accurate emulator or a real ST can settle that.
+The oracle confirms all of these by running the real interrupt code, and `tests/same-picture.test.ts` compares the final pixels.
+
+The game relies on the ST displaying more than the 240 lines we keep. It stops its line timer at line 243 on the title and 233 in play. An emulation that ends the frame at 240 leaves the timer running, and every second title frame then gets its colours 4 lines low. It does not model timing within a line, so the ones below line 200 could still be out by a line; only a cycle-accurate emulator or a real ST can settle that.
 
 ### 10.5 Music
 
@@ -602,7 +611,7 @@ Credit in the desktop's `Desk → About` box: The Albanian Sausage Corporation; 
 |---:|---|---|
 | 1 | Oracle (**done**) | The original reaches the title and a game, and its buffers render as recognisable screens |
 | 2 | Game core and drawing (**done**) | The main test shows zero differences |
-| 3 | Picture and shell | It boots from the desktop and is playable in a browser at 50 Hz |
+| 3 | Picture and shell (**done**) | It boots from the desktop and is playable in a browser at 50 Hz |
 | 4 | Music | The recording loops and plays |
 | 5 | Finish phase A | The desktop, boss key, credits and single-file build work, and the project owner has played it |
 | 6 | Phase B toggles | Settings screen, `localStorage`, one test per toggle |

@@ -1,0 +1,58 @@
+// Builds the whole game into one HTML file, with nothing to install:
+//   npm run build        writes dist/teserae.html
+// Node removes the types. The bundler below supports only what src/ uses: named
+// imports of local files, and exports written on the declaration itself.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import { loadAssets } from './assets.mts';
+
+const root = new URL('../', import.meta.url);
+
+export function bundle(entry: URL): string {
+  const names = new Map<string, string>();
+  const parts: string[] = [];
+  const add = (url: URL): string => {
+    const known = names.get(url.href);
+    if (known) return known;
+    const name = `module${names.size}`;
+    names.set(url.href, name);
+    const exported: string[] = [];
+    const code = stripTypeScriptTypes(readFileSync(url, 'utf8'))
+      .replace(/^import\s*\{([^}]*)\}\s*from\s*'(\.[^']+)';/gm, (_, what: string, from: string) =>
+        `const {${what.replace(/\s+as\s+/g, ': ')}} = ${add(new URL(from, url))};`)
+      .replace(/^export (const|let|function|class) ([^=({]+)/gm, (_, kind: string, rest: string) => {
+        exported.push(rest.trim().split(/\s/)[0]);
+        return `${kind} ${rest}`;
+      })
+      .replace(/^export const /gm, 'const ');
+    const left = code.match(/^(import|export)\b.*/m);
+    if (left) throw new Error(`${url.pathname}: the bundler does not support "${left[0]}"`);
+    // `export const A = 1, B = 2;` declares more than one name.
+    for (const m of code.matchAll(/^const (\w+ = [^;\n]+);$/gm)) {
+      if (!exported.includes(m[1].split(' ')[0])) continue;
+      for (const extra of m[1].matchAll(/, ([A-Za-z_]\w*) = /g)) exported.push(extra[1]);
+    }
+    parts.push(`const ${name} = (() => {\n${code.replace(/[ \t]+$/gm, '')}\nreturn { ${exported.join(', ')} };\n})();`);
+    return name;
+  };
+  add(entry);
+  return parts.join('\n\n');
+}
+
+export function buildPage(): string {
+  const kind = (a: object) => (a instanceof Uint8Array ? 'u8' : a instanceof Uint16Array ? 'u16' : 'i16');
+  const assets = Object.fromEntries(Object.entries(loadAssets()).map(([name, a]) =>
+    [name, [kind(a), Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64')]]));
+  const readme = readFileSync(new URL('original/Read_me.txt', root), 'latin1');
+  const inScript = (s: string) => s.replace(/<\/(script)/gi, '<\\/$1');
+  const data = inScript(JSON.stringify({ readme, assets })), code = inScript(bundle(new URL('src/shell/main.ts', root)));
+  return readFileSync(new URL('src/index.html', root), 'utf8').replace('%DATA%', () => data).replace('%CODE%', () => code);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const page = buildPage();
+  mkdirSync(new URL('dist/', root), { recursive: true });
+  writeFileSync(new URL('dist/teserae.html', root), page);
+  console.log(`dist/teserae.html  ${Math.round(page.length / 1024)} KB`);
+}

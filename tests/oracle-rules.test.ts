@@ -122,3 +122,13 @@ test('a piece against the right wall removes four pixels of frame art', () => {
   for (let y = 0; y < 200; y++) for (let x = 192; x < 224; x++) if ((pixel(before, x, y) & ~pixel(after, x, y)) & 1) lost.push(`${x},${y}`);
   assert.deepEqual(lost, ['207,104', '207,105', '207,133', '207,134']);
 });
+
+test('the line colours are the same on every frame', () => {
+  const o = new Oracle();
+  const colours = () => o.linePalettes.map((p) => `${p[0]},${p[1]},${p[2]}`).join(' ');
+  for (const start of [() => o.run(3), () => { o.startGame(); o.run(3); }]) {
+    start();
+    const first = colours();
+    for (let i = 0; i < 6; i++) { o.frame(); assert.equal(colours(), first); }
+  }
+});

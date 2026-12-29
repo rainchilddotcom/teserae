@@ -16,6 +16,8 @@ const VISSCRN = 0x89dc, INVIS = 0x89e0;
 export const LINE_BYTES = 160;
 /** Lines shown: 200 normal plus the opened lower border. */
 export const LINES = 240;
+/** Lines a 50 Hz ST displays with the lower border open: 200 and about 47 more. */
+const OPEN_LINES = 247;
 const LIMIT = 60_000_000;
 
 /** Variables, as [offset, bytes]. */
@@ -75,12 +77,15 @@ export class Oracle {
     this.music = st.ymWrites;
     this.linePalettes = [];
     if (!st.exited) {
-      for (let y = 0; y < LINES; y++) {
+      // Go on past the lines we keep: the game stops its line timer down there,
+      // and would start the next frame's colours late if it never got to.
+      for (let y = 0; y < OPEN_LINES; y++) {
         const palette = st.palette;
         this.linePalettes.push(palette);
         const waited = st.endOfLine((done) => this.runUntil(done));
-        if (waited && ++y < LINES) this.linePalettes.push(palette);
+        if (waited) { y++; this.linePalettes.push(palette); }
       }
+      this.linePalettes.length = LINES;
     }
     this.frames++;
   }

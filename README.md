@@ -14,22 +14,36 @@ A faithful browser reimplementation, in progress, of **Teserae**, a 1992 Atari S
 |---|---|
 | 1. Interpreter that runs the original game | Done |
 | 2. New game core, matching the original frame for frame | Done |
-| 3. Playable in a browser, booting from an ST-style desktop | Next |
-| 4. Music | To do |
+| 3. Playable in a browser, booting from an ST-style desktop | Done |
+| 4. Music | Next |
 | 5. Boss key, credits, single-file build | To do |
 | 6. Optional gameplay toggles | To do |
 
-**There is nothing to play yet.** The game runs, but only in memory.
+**It is playable, but silent** until the music is done.
+
+## Playing
+
+Run `npm run build`, then open `dist/teserae.html`. It is a single file and works offline. Click `TESERAE.PRG` to boot, then press Space.
+
+| Key | Action |
+|---|---|
+| Left, Right | Move |
+| Space | Rotate; start a game |
+| Down | Drop faster |
+| P | Pause |
+| Backspace (delete on a Mac) | Leave the game (Help on the ST) |
 
 ## How we know it is faithful
 
-`tools/oracle/` contains a small 68000 interpreter that runs the real 1992 program. The tests give the original and the new version the same key presses and the same random seed, then compare both screen buffers, the board, the score and the palettes after every frame. Across more than 90,000 frames there are no differences, original bugs included.
+`tools/oracle/` contains a small 68000 interpreter that runs the real 1992 program. The tests give the original and the new version the same key presses and the same random seed, then compare both screen buffers, the board, the score and the palettes after every frame. The final picture is also compared pixel by pixel, including the colours that change from line to line. Across more than 90,000 frames there are no differences, original bugs included.
 
 ## Running it
 
 You need Node.js 22.18 or later. There is nothing to install.
 
 ```
+npm start          # play at http://localhost:8092, rebuilt on every visit
+npm run build      # write dist/teserae.html
 npm test           # run every test, about 20 seconds
 npm run capture    # play the original and save screenshots to captures/
 ```
@@ -47,9 +61,11 @@ node tools/analyze_prg.js
 | Path | Contents |
 |---|---|
 | `src/core/` | The new game: rules, effects and drawing, with no browser code |
+| `src/video/` | Turns the game's screens into pixels, with its line-by-line colours |
+| `src/shell/` | The desktop, booting, keyboard, timing and page |
 | `tests/` | Tests, including the side-by-side comparison |
 | `tools/oracle/` | The interpreter. `cpu68000.ts` is reusable elsewhere |
-| `tools/` | Unpackers, disassembler and asset tools |
+| `tools/` | Unpackers, disassembler, asset tools and the page builder |
 | `original/` | The 1992 release, untouched |
 | `assets/`, `disasm/` | Data and code extracted from it |
 | [REIMPLEMENTATION_SPEC.md](REIMPLEMENTATION_SPEC.md) | What is being built, exactly |

@@ -8,8 +8,7 @@ coverage/
 # Local settings and secrets
 .env
 .env.*
-.claude/settings.local.json
-.claude/worktrees/
+.claude/*
 
 # Editors and operating systems
 .vscode/
