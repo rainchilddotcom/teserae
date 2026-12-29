@@ -5,7 +5,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { loadAssets } from './assets.mts';
+import { TUNE_START, dumpTune } from './oracle/music.ts';
 
 const root = new URL('../', import.meta.url);
 
@@ -40,13 +42,17 @@ export function bundle(entry: URL): string {
   return parts.join('\n\n');
 }
 
+/** The tune never changes, and dumping it takes a second, so do it once. */
+let tune: { gzip: string; loopTo: number } | undefined;
+
 export function buildPage(): string {
   const kind = (a: object) => (a instanceof Uint8Array ? 'u8' : a instanceof Uint16Array ? 'u16' : 'i16');
   const assets = Object.fromEntries(Object.entries(loadAssets()).map(([name, a]) =>
     [name, [kind(a), Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64')]]));
   const readme = readFileSync(new URL('original/Read_me.txt', root), 'latin1');
+  tune ??= { gzip: gzipSync(dumpTune(), { level: 9 }).toString('base64'), loopTo: TUNE_START };
   const inScript = (s: string) => s.replace(/<\/(script)/gi, '<\\/$1');
-  const data = inScript(JSON.stringify({ readme, assets })), code = inScript(bundle(new URL('src/shell/main.ts', root)));
+  const data = inScript(JSON.stringify({ readme, assets, tune })), code = inScript(bundle(new URL('src/shell/main.ts', root)));
   return readFileSync(new URL('src/index.html', root), 'utf8').replace('%DATA%', () => data).replace('%CODE%', () => code);
 }
 

@@ -46,7 +46,7 @@ More may be added. Rules:
 
 ### 1.2 Platform **[choice]**
 
-- TypeScript, no runtime dependencies, Canvas 2D, Web Audio `AudioWorklet`.
+- TypeScript, no runtime dependencies, Canvas 2D, Web Audio.
 - The build produces one self-contained HTML file with the assets embedded.
 - Current Chrome, Firefox, Safari and Edge on desktop.
 
@@ -58,7 +58,7 @@ More may be added. Rules:
 |---|---|---|
 | `core/` | Game state, frame step, drawing into planar buffers | No |
 | `video/` | Turns the displayed buffer and palette schedule into RGBA | No |
-| `audio/` | Plays the captured music through a YM2149 emulator | Worklet only |
+| `sound/` | Plays the captured music through a YM2149 emulator | No |
 | `shell/` | Timing, keyboard, canvas, storage | Yes |
 | `tools/` | Asset conversion, music capture, test oracle (Node only) | No |
 
@@ -537,10 +537,14 @@ The game relies on the ST displaying more than the 240 lines we keep. It stops i
 
 ### 10.5 Music
 
+- The music is "Atomix (Cybermind)" by Mad Max (Jochen Hippel), listed in the [SNDH archive](https://sndh.atari.org/?ID=2180). The game itself does not credit it. The project owner identified it. The archive dates it 1990 and gives the same loop length, 28,032 ticks. Run side by side in the interpreter, both copies set the sound chip identically on all 32,984 ticks compared, which is the whole tune and its loop. Teserae's file has about 1,350 more bytes of song data, but the tune never reads them and the song list holds no second tune. Include it in the credits.
 - One tune, started once at program start. It is **not** restarted by the title screen or a new game. There are no sound effects.
 - The player code in `musix.bin` is position-independent and I found no hardware access other than the sound chip. Init is at offset `0` with `d0 = 1`; the 50 Hz tick is at offset `0x1a`.
-- **Approach [choice]:** do not port the player. Run it in the 68000 interpreter from section 11, record the sound chip registers on every tick, find the loop, and ship that recording. Most ticks write registers 0–10 only; some also write 11–13. Record which ticks write register 13, because that restarts the envelope even when the value is unchanged. The tune had not repeated after 90 seconds, so the recording needs to be longer than that.
-- At runtime, an `AudioWorklet` emulates the YM2149 at 2 MHz and applies one recorded set of registers every 1/50 s.
+- **Approach [choice]:** do not port the player. `tools/oracle/music.ts` runs it alone in the 68000 interpreter and notes the sound chip registers on every tick. The build embeds the result, a **register dump**: instructions for the chip, not audio, about 9 KB squeezed. Every tick writes registers 0–10; some also write 11–13. Writes to register 13 are kept as events, because they restart the envelope even when the value is unchanged.
+- **Length:** the player's memory repeats exactly, so this is certain. The tune loops every 28,032 ticks (9 min 20.6 s). The first 4,096 ticks (82 s) are stored separately, because the first pass differs slightly from later ones. The loop returns to tick 4,096.
+- **At runtime**, `src/sound/` emulates the YM2149 at 2 MHz (250,000 steps a second), applies one set of registers every 1/50 s, and filters down to the browser's sample rate. `src/shell/speaker.ts` queues the result in 0.1 s blocks, 0.4 s ahead. This replaced the `AudioWorklet` first planned here, which is less dependable when the page is opened straight from disk.
+- **Approximate:** the three voices are simply added. A real ST's output circuit mixes them slightly unevenly.
+- The tune starts with the title screen, plays on through new games and pauses, stops on exit, and freezes while the page is hidden.
 - Music runs on the audio clock and is not tied to game frames.
 - Music on/off is toggle F5 (phase B).
 
@@ -597,7 +601,7 @@ Generated from the files already in `assets/` by one build script and embedded i
 | `smfont`, `cursor` | `teserae_unpacked.prg`, text offsets `0x153f2`, `0x0b4b2` |
 | `xspdat`, `yspdat`, `dataline` | offsets `0x8a4a`, `0x8d70`, `0x9226` |
 | Scroll text, `introtex` | offsets `0x9920`, `0x0b350` |
-| Music recording | captured by the oracle |
+| Music register dump | captured by the oracle |
 
 Text offsets are relative to the end of the 28-byte program header.
 
@@ -612,7 +616,7 @@ Credit in the desktop's `Desk → About` box: The Albanian Sausage Corporation; 
 | 1 | Oracle (**done**) | The original reaches the title and a game, and its buffers render as recognisable screens |
 | 2 | Game core and drawing (**done**) | The main test shows zero differences |
 | 3 | Picture and shell (**done**) | It boots from the desktop and is playable in a browser at 50 Hz |
-| 4 | Music | The recording loops and plays |
+| 4 | Music (**done**) | The register dump loops and plays |
 | 5 | Finish phase A | The desktop, boss key, credits and single-file build work, and the project owner has played it |
 | 6 | Phase B toggles | Settings screen, `localStorage`, one test per toggle |
 

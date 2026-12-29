@@ -3,7 +3,7 @@
 > **Background analysis.** To build the new version, follow [REIMPLEMENTATION_SPEC.md](REIMPLEMENTATION_SPEC.md); it wins where the two disagree (for example raster line numbers, score padding and drawing order).
 
 > **Source binary:** `teserae.prg` (46,252 bytes, June 23, 1992)  
-> **Authors:** The Albanian Sausage Corporation (Crewe, Cheshire, England) — **Code:** Ste B · **Graphics:** The Outrunner (Nick) · **Scroller Font:** Spaz · **Music format:** Jochen Hippel COSO/TFMX (YM2149)  
+> **Authors:** The Albanian Sausage Corporation (Crewe, Cheshire, England) — **Code:** Ste B · **Graphics:** The Outrunner (Nick) · **Scroller Font:** Spaz · **Music:** "Atomix (Cybermind)" by Mad Max (Jochen Hippel), in his COSO/TFMX format (YM2149); not credited in the game  
 > **Toolchain (original):** Devpac 2 (68000 assembler) + small STOS BASIC generator scripts (sine tables)
 
 ---

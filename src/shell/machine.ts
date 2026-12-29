@@ -36,6 +36,9 @@ export class Machine {
     return this.game ? (this.game.mode === 'title' ? 'title' : 'game') : 'desktop';
   }
 
+  /** The tune starts with the title and plays on, even when paused, until exit. */
+  get musicOn() { return this.game !== undefined; }
+
   // ---- input -----------------------------------------------------------
 
   act(action: Action) {

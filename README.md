@@ -15,11 +15,11 @@ A faithful browser reimplementation, in progress, of **Teserae**, a 1992 Atari S
 | 1. Interpreter that runs the original game | Done |
 | 2. New game core, matching the original frame for frame | Done |
 | 3. Playable in a browser, booting from an ST-style desktop | Done |
-| 4. Music | Next |
-| 5. Boss key, credits, single-file build | To do |
+| 4. Music | Done |
+| 5. Boss key, credits, single-file build | Next |
 | 6. Optional gameplay toggles | To do |
 
-**It is playable, but silent** until the music is done.
+**It is playable, with music.**
 
 ## Playing
 
@@ -35,7 +35,7 @@ Run `npm run build`, then open `dist/teserae.html`. It is a single file and work
 
 ## How we know it is faithful
 
-`tools/oracle/` contains a small 68000 interpreter that runs the real 1992 program. The tests give the original and the new version the same key presses and the same random seed, then compare both screen buffers, the board, the score and the palettes after every frame. The final picture is also compared pixel by pixel, including the colours that change from line to line. Across more than 90,000 frames there are no differences, original bugs included.
+`tools/oracle/` contains a small 68000 interpreter that runs the real 1992 program. The tests give the original and the new version the same key presses and the same random seed, then compare both screen buffers, the board, the score and the palettes after every frame. The final picture is also compared pixel by pixel, including the colours that change from line to line. The music is a register dump: the instructions the original's own player sends to the sound chip, much like a MIDI file. It is checked against it through two full loops of the tune. Across more than 90,000 frames there are no differences, original bugs included.
 
 ## Running it
 
@@ -62,7 +62,8 @@ node tools/analyze_prg.js
 |---|---|
 | `src/core/` | The new game: rules, effects and drawing, with no browser code |
 | `src/video/` | Turns the game's screens into pixels, with its line-by-line colours |
-| `src/shell/` | The desktop, booting, keyboard, timing and page |
+| `src/sound/` | The ST's sound chip, and the player for the tune, which is chip instructions rather than sound |
+| `src/shell/` | The desktop, booting, keyboard, timing, sound output and page |
 | `tests/` | Tests, including the side-by-side comparison |
 | `tools/oracle/` | The interpreter. `cpu68000.ts` is reusable elsewhere |
 | `tools/` | Unpackers, disassembler, asset tools and the page builder |
@@ -76,6 +77,8 @@ node tools/analyze_prg.js
 ## Credits
 
 The original game: The Albanian Sausage Corporation. Code by Ste B, graphics by The Outrunner (Nick), scroller font by Spaz.
+
+The music is "Atomix (Cybermind)" by Mad Max (Jochen Hippel), listed in the [SNDH archive](https://sndh.atari.org/?ID=2180). The game itself does not credit it.
 
 This is an unofficial fan project, not connected with or endorsed by the original authors.
 

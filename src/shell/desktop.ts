@@ -14,10 +14,10 @@ const FILES: Record<Item, { x: number; y: number; name: string }> = {
 };
 const READER = { x: 8, y: 16, w: 304, h: 216 };
 const MENU = { x: 8, y: 11, w: 136, h: 14 };
-const ABOUT = { x: 24, y: 48, w: 272, h: 140 };
+const ABOUT = { x: 24, y: 44, w: 272, h: 150 };
 const ABOUT_TEXT = [
   'TESERAE', '', 'The Albanian Sausage Corporation,', '1992', '', 'Code      Ste B', 'Graphics  The Outrunner (Nick)',
-  'Font      Spaz', '', 'An unofficial, faithful remake.', '', 'Click to close',
+  'Font      Spaz', 'Music     Mad Max (Jochen Hippel)', '', 'An unofficial, faithful remake.', '', 'Click to close',
 ];
 
 const ARROW = ['#', '##', '###', '####', '#####', '######', '#######', '########', '#####', '##.##', '#..##', '....##', '....##'];
@@ -188,10 +188,13 @@ export class Desktop {
     // The outline stays black when selected, so every icon keeps its size.
     const ix = x + 28;
     p.box(ix, y, 32, 26, paper);
-    if (item === 'game') { // a program: a window with a textured bar and falling blocks
+    if (item === 'game') { // a program: a window with a textured bar, and a T made of an L and a J
       for (let j = 0; j < 4; j++) for (let i = j & 1; i < 30; i += 2) p.rect(ix + 1 + i, y + 1 + j, 1, 1, ink);
       p.rect(ix + 1, y + 5, 30, 1, ink);
-      for (const [cx, cy] of [[2, 0], [1, 1], [2, 1], [3, 1], [0, 3], [1, 3], [3, 3], [4, 3], [5, 3]]) p.rect(ix + 4 + cx * 4, y + 8 + cy * 4, 3, 3, ink);
+      for (const [arm, stem] of [[5, 10], [17, 17]]) { // 5-pixel cells, with a gap between the two pieces
+        p.rect(ix + arm, y + 8, 10, 5, ink);
+        p.rect(ix + stem, y + 13, 5, 10, ink);
+      }
     } else for (let i = 0; i < 6; i++) p.rect(ix + 5, y + 5 + i * 3, i === 5 ? 12 : 22, 1, ink); // a page of text
     p.rect(x, y + 30, 88, 10, on ? BLACK : WHITE);
     p.text(name, x, y + 32, on ? WHITE : BLACK);

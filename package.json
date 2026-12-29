@@ -4,7 +4,7 @@
   "license": "SEE LICENSE IN LICENSE",
   "engines": { "node": ">=22.18" },
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning tools/serve.mts",
+    "start": "node --disable-warning=ExperimentalWarning --watch tools/serve.mts",
     "build": "node --disable-warning=ExperimentalWarning tools/build.mts",
     "test": "node --disable-warning=ExperimentalWarning --test \"tests/*.test.ts\"",
     "capture": "node tools/oracle/capture.ts"

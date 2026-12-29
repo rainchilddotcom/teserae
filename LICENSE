@@ -17,8 +17,10 @@ What it does NOT cover
 
 Teserae (Atari ST, 1992) and everything taken from it. Those rights remain with
 The Albanian Sausage Corporation and the other original authors: code by Ste B,
-graphics by The Outrunner (Nick), scroller font by Spaz. The author of the music
-is not known to us. No licence to any of this is granted or implied here.
+graphics by The Outrunner (Nick), scroller font by Spaz. The music is
+"Atomix (Cybermind)" by Mad Max (Jochen Hippel), who is not credited in the game;
+its rights belong to its own author or publisher. No licence to any of this is granted
+or implied here.
 
 That includes:
 
@@ -26,6 +28,8 @@ That includes:
   assets/       graphics, fonts, music, text and data extracted from the game
   disasm/       a disassembly of the game's code, and its symbols
   captures/     screenshots of the game
+  dist/         when built: the page contains the game's data and its music, as
+                instructions for the sound chip
   Quotations from the game's code, text, data and pictures anywhere else,
   including the documentation.
 
