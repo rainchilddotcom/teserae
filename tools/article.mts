@@ -3,6 +3,7 @@
 //   {{asm 00554-00562 01532}}              address ranges in the disassembly
 //   {{ts core/game.ts :: first :: last}}   lines, by the text they start with,
 //                                          and &&& between one piece and the next
+//   {{file teserae.prg type}}              a file from original/, as a data: address
 import { readFileSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
@@ -68,9 +69,10 @@ function figure(title: string, text: string, comment: RegExp): string {
 }
 
 export function buildArticle(): string {
-  const page = read('src/article/article.html')
+  let page = read('src/article/article.html')
     .replace(/\{\{asm ([^}]+)\}\}/g, (_, ranges: string) => figure('68000, 1992', asm(ranges), /;.*$/gm))
     .replace(/\{\{ts (.+?) ?\}\}(?=<\/div>)/g, (_, spec: string) => figure('TypeScript', ts(spec), /\/\*\*[\s\S]*?\*\/|\/\/.*$/gm));
+  page = page.replace(/\{\{file (\S+) (\S+)\}\}/g, (_, name: string, type: string) => `data:${type};base64,${readFileSync(new URL(`original/${name}`, root)).toString('base64')}`);
   if (page.includes('{{')) throw new Error('article: a listing was not filled in');
   return page;
 }

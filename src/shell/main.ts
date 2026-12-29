@@ -1,7 +1,9 @@
 import type { Assets } from '../core/assets.ts';
 import { HEIGHT, WIDTH } from '../video/picture.ts';
+import { SIDE, TOP, TUBE_HEIGHT, TUBE_WIDTH, surround, tubePattern } from '../video/monitor.ts';
 import { Clock } from './clock.ts';
 import { Machine } from './machine.ts';
+import { Memory } from './settings.ts';
 import { Speaker } from './speaker.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -30,20 +32,71 @@ function seed(): number {
 }
 
 const { assets, readme, tune } = unpack();
-const machine = new Machine(assets, readme, seed);
+/** Some browsers forbid even asking for storage. */
+function storage(): Storage | undefined {
+  try { return localStorage; } catch { return undefined; }
+}
+const machine = new Machine(assets, readme, seed, new Memory(storage()));
 const speaker = new Speaker(gunzip(fromBase64(tune.gzip)), tune.loopTo);
-const canvas = $<HTMLCanvasElement>('screen');
+const canvas = $<HTMLCanvasElement>('screen'), mask = $<HTMLCanvasElement>('mask'), monitor = $('monitor');
 const context = canvas.getContext('2d', { alpha: false })!;
-const image = new ImageData(new Uint8ClampedArray(machine.pixels.buffer), WIDTH, HEIGHT);
+const flat = new ImageData(new Uint8ClampedArray(machine.pixels.buffer), WIDTH, HEIGHT);
+const tube = new Uint32Array(TUBE_WIDTH * TUBE_HEIGHT);
+const bordered = new ImageData(new Uint8ClampedArray(tube.buffer), TUBE_WIDTH, TUBE_HEIGHT);
 const clock = new Clock();
 
-/** The largest size where every ST pixel is a whole number of screen pixels. */
+/** The case is this many ST pixels thick if there is room, and at least the other. */
+const CASE = 16, THIN_CASE = 7;
+let crt = false, lines = HEIGHT;
+/** The introduction's column when it is beside the monitor, with gaps, in CSS pixels. */
+const BESIDE = 264 + 28 + 2 * 16;
+
+/**
+ * The largest size where every ST pixel is a whole number of screen pixels. The
+ * CRT is soft anyway, so it may take a size in between if that is much larger.
+ */
 function resize() {
+  crt = machine.memory.settings.crt;
+  lines = machine.lines;
   const ratio = window.devicePixelRatio || 1;
-  const fit = Math.min((innerWidth * ratio) / WIDTH, (innerHeight * ratio) / HEIGHT);
-  const scale = (fit >= 1 ? Math.floor(fit) : fit) / ratio;
-  canvas.style.width = `${WIDTH * scale}px`;
-  canvas.style.height = `${HEIGHT * scale}px`;
+  // Not innerWidth: on phones that grows to fit whatever is too wide.
+  const { clientWidth, clientHeight } = document.documentElement;
+  const w = crt ? TUBE_WIDTH : WIDTH, h = crt ? TUBE_HEIGHT : lines, thin = crt ? THIN_CASE : 0;
+  // The case is 1 thick on top and 1.75 below. Without it, always leave room for
+  // the game's 240 lines, so pixels stay the same size when the height changes.
+  const fitIn = (width: number, height: number) => Math.min(width / (w + 2 * thin), height / (Math.max(h, HEIGHT) + 2.75 * thin));
+  // Put the introduction wherever it leaves the picture larger.
+  const game = $('game');
+  game.className = 'above';
+  let wide = clientWidth * ratio, high = (clientHeight - $('intro').offsetHeight) * ratio;
+  if (fitIn(wide - BESIDE * ratio, clientHeight * ratio) >= fitIn(wide, high)) {
+    game.className = 'beside';
+    wide -= BESIDE * ratio;
+    high = clientHeight * ratio;
+  }
+  const fit = fitIn(wide, high);
+  const whole = Math.floor(fit), scale = whole < 1 || (crt && whole < fit * 0.85) ? fit : whole;
+  const side = Math.floor(Math.min(CASE * scale, (wide - w * scale) / 2, (high - h * scale) / 2.75));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  for (const c of [canvas, mask]) { c.style.width = `${(w * scale) / ratio}px`; c.style.height = `${(h * scale) / ratio}px`; }
+  canvas.style.imageRendering = scale === whole ? '' : 'auto';
+  monitor.className = crt ? 'crt' : '';
+  monitor.style.setProperty('--side', `${side / ratio}px`);
+  mask.hidden = !crt;
+  if (crt) paintMask(Math.round(w * scale), Math.round(h * scale), scale);
+  show();
+}
+function paintMask(w: number, h: number, scale: number) {
+  mask.width = w;
+  mask.height = h;
+  const c = mask.getContext('2d')!, tile = new OffscreenCanvas(3, h);
+  tile.getContext('2d')!.putImageData(new ImageData(tubePattern(scale, h), 3, h), 0, 0);
+  c.fillStyle = c.createPattern(tile, 'repeat')!;
+  c.fillRect(0, 0, w, h);
+}
+function show() {
+  if (crt) { surround(machine.pixels, machine.borders, tube); context.putImageData(bordered, 0, 0); }
+  else context.putImageData(flat, 0, 0);
 }
 
 // ---- the boss key ----
@@ -68,38 +121,52 @@ function showBoss() {
 article.addEventListener('click', (e) => {
   const link = (e.target as Element).closest('a');
   if (!link) return;
+  if (!link.getAttribute('href')!.startsWith('#')) return; // a download, or another site
   e.preventDefault(); // keep the links out of the address bar and history
-  if (link.id === 'older') { machine.leaveArticle(); showBoss(); } else article.querySelector(link.hash)?.scrollIntoView();
+  if (link.className === 'back') { machine.toggleBoss(); showBoss(); unlockSound(); } else article.querySelector(link.hash)?.scrollIntoView();
 });
 
+const say = $('say');
 let shown = '';
 function tick(now: number) {
   requestAnimationFrame(tick);
   if (machine.boss) return;
   const n = clock.frames(now);
   for (let i = 0; i < n; i++) machine.frame();
-  if (n) context.putImageData(image, 0, 0);
+  if (machine.memory.settings.crt !== crt || machine.lines !== lines) resize();
+  else if (n) show();
+  speaker.mute(!machine.memory.settings.music);
+  const words = machine.panelOpen ? machine.panel.describe(machine.memory.settings) : machine.where === 'desktop' ? machine.desktop.describe() : '';
+  if (say.textContent !== words) say.textContent = words;
   speaker.update(machine.musicOn);
   if (machine.where !== shown) {
     shown = machine.where;
     document.body.dataset.where = shown;
     for (const b of document.querySelectorAll<HTMLButtonElement>('#controls button')) b.disabled = shown !== 'desktop';
+    for (const a of document.querySelectorAll<HTMLElement>('#controls a')) a.hidden = shown !== 'desktop';
   }
 }
 
 /** Call after any click or key press that might have booted the game. */
 const unlockSound = () => { if (machine.where !== 'desktop' && !machine.boss) speaker.unlock(); };
 
+/** Only ever from a click, so browsers allow it. */
+function openLink() {
+  if (machine.link) window.open(machine.link, '_blank', 'noopener');
+  machine.link = undefined;
+}
+
 const position = (e: MouseEvent): [number, number] => {
   const r = canvas.getBoundingClientRect();
-  return [Math.floor(((e.clientX - r.left) * WIDTH) / r.width), Math.floor(((e.clientY - r.top) * HEIGHT) / r.height)];
+  const x = Math.floor(((e.clientX - r.left) * canvas.width) / r.width), y = Math.floor(((e.clientY - r.top) * canvas.height) / r.height);
+  return crt ? [x - SIDE, y - TOP] : [x, y];
 };
 
 addEventListener('resize', resize);
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   // Leave Enter and Space alone when a button has the focus.
-  if (e.code !== 'Escape' && e.target instanceof HTMLButtonElement && machine.where === 'desktop') return;
+  if (['Enter', 'NumpadEnter', 'Space'].includes(e.code) && e.target instanceof HTMLButtonElement && machine.where === 'desktop') return;
   if (machine.keyDown(e.code, e.repeat)) e.preventDefault();
   showBoss();
   unlockSound();
@@ -115,10 +182,12 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 for (const type of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(type, () => machine.desktop.release());
 canvas.addEventListener('pointerleave', () => { machine.desktop.pointer.seen = false; });
-canvas.addEventListener('click', (e) => { machine.desktop.move(...position(e)); machine.click(...position(e)); unlockSound(); });
+canvas.addEventListener('click', (e) => { machine.desktop.move(...position(e)); machine.click(...position(e)); showBoss(); unlockSound(); openLink(); });
 canvas.addEventListener('wheel', (e) => { machine.desktop.scrollBy(Math.sign(e.deltaY) * 3); }, { passive: true });
 $('run').addEventListener('click', () => { machine.act(machine.desktop.open('game')); unlockSound(); $('run').blur(); });
 $('read').addEventListener('click', () => { machine.desktop.open('readme'); $('read').blur(); });
+$('story').addEventListener('click', () => { $('story').blur(); if (!machine.boss) machine.toggleBoss(); showBoss(); });
+$('options').addEventListener('click', () => { machine.act('panel'); $('options').blur(); });
 
 icon.href = GAME_ICON;
 resize();

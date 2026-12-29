@@ -1,4 +1,5 @@
 <header>
+  <a href="#" class="back">Back to previous page</a>
   <p class="blog">Low Level Notes</p>
   <p>Occasional posts about old machines and older code</p>
 </header>
@@ -12,6 +13,7 @@
 <nav aria-label="In this post">
   <b>In this post</b>
   <ol>
+    <li><a href="#program">The program and its authors</a></li>
     <li><a href="#speed">The speed that would not reset</a></li>
     <li><a href="#odds">Eight is easier than seven</a></li>
     <li><a href="#logo">Sixteen copies of a logo</a></li>
@@ -20,8 +22,15 @@
     <li><a href="#cursor">A mismatch nobody could see</a></li>
     <li><a href="#tune">Nine minutes in nine kilobytes</a></li>
     <li><a href="#backup">Always back up your source</a></li>
+    <li><a href="#keeping">Keeping it</a></li>
   </ol>
 </nav>
+
+<h2 id="program">The program and its authors</h2>
+<p>Teserae came out in 1992 and was passed around on public domain disks. Its authors called themselves The Albanian Sausage Corporation. I have found no sign that Albania, sausages or a corporation were involved.</p>
+<p>The code was by Ste B and the graphics by Nick, also known as The Outrunner. The lettering in the scrolling message was by Spaz. Somebody called Croc takes over the keyboard part way through that message, mostly to be rude about Ste B.</p>
+<p>They described it as a cross between a demo and a standard game. Demos were programs written to show off, and this one shows off constantly: colours that change on every few lines, a wobbling logo, and a background designed to make you feel unwell. Underneath is a good puzzle with six levels. The author admitted to never getting past the fourth.</p>
+<p>I played it when it was new. I also remember one of its bugs, which is where the technical part of this post begins.</p>
 
 <h2 id="speed">The speed that would not reset</h2>
 <p>A counter decides when things move. Each frame adds one to it and masks off the high bits, and when the result is zero, a row goes by. A smaller mask means a faster game. The obvious design keeps that mask in a variable. The authors kept it inside the instruction.</p>
@@ -70,8 +79,18 @@
 <p>That same message contains a short tragedy. Part way through writing it, one of the authors saved over his own source code for another project. There was a hurried drive to a friend's house for an uncompacted copy of the program, and an attempt to turn it back into source. After a while he gave up and rewrote it. His advice to readers is never to erase your own source code.</p>
 <p>I read that while turning his other program back into source, some decades later. Commit early.</p>
 
+<h2 id="keeping">Keeping it</h2>
+<p>Programs like this are easy to lose. The machines are failing, the disks are failing, and the people who remember them have other things to do. So this is a small exhibit: a version that runs in a browser, checked against the original one frame at a time, with notes on how it works. It was rebuilt with the help of AI tools.</p>
+<p>The original's readme asks, "why not copy it for all you friends?" In that spirit, here it is, exactly as released:</p>
+<ul>
+  <li><a href="{{file teserae.prg application/octet-stream}}" download="TESERAE.PRG">TESERAE.PRG</a>, for an Atari ST or an emulator</li>
+  <li><a href="{{file Read_me.txt text/plain}}" download="READ_ME.TXT">READ_ME.TXT</a>, for the jokes</li>
+</ul>
+<p>This is an unofficial project, made for love and not for money. There are no adverts and nothing is for sale. The original program, its graphics and its music belong to the people who made them, and I do not claim any of it.</p>
+<p><b>Did you help to make it?</b> I would love to hear from you, through <a href="https://www.rainchild.com" target="_blank" rel="noopener">www.rainchild.com</a>. If anything here is wrong, I will correct it. If you would rather it were not here, I will take it down.</p>
+
 <footer>
   <p>Teserae is by The Albanian Sausage Corporation. Code by Ste B, graphics by The Outrunner, scroller font by Spaz. Music by Mad Max (Jochen Hippel).</p>
-  <p><a href="#" id="older">Older posts</a></p>
+  <p><a href="#" class="back">Back to previous page</a></p>
 </footer>
 </main>

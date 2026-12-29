@@ -80,12 +80,20 @@ export class Scroller {
   private textAt = 0;
   private column = 0;
   private glyph = 0;
+  /** Where in the font the last 41 columns came from, oldest first. -1 is blank. */
+  private readonly shown = new Int32Array(41).fill(-1);
+  /** Once the speed has been changed, the text is redrawn whole every frame. */
+  private redraws = false;
+  private halfway = false;
   private readonly assets: Assets;
   constructor(assets: Assets) { this.assets = assets; }
 
-  restartText() { this.textAt = 0; }
+  restartText() { this.textAt = 0; this.shown.fill(-1); }
 
-  draw(s: Screen, other: Screen) {
+  draw(s: Screen, other: Screen, slow: boolean) {
+    if (slow) this.redraws = true;
+    if (this.redraws) { this.redraw(s, slow); return; }
+    const column = this.nextColumn();
     for (let y = SCROLL_TOP; y < SCROLL_TOP + 33; y++) {
       for (let w = at(0, y), end = w + 19 * GROUP; w < end; w += GROUP) {
         s[w + 1] = s[w + 1 + GROUP];
@@ -93,15 +101,37 @@ export class Scroller {
         s[w + 3] = s[w + 3 + GROUP];
       }
     }
-    if (this.column === 0) this.glyph = this.nextGlyph();
     for (let r = 0; r < 32; r++) {
-      const w = at(LAST_GROUP, SCROLL_TOP + r), from = this.glyph * 512 + this.column * 128 + r * 4;
+      const w = at(LAST_GROUP, SCROLL_TOP + r), from = column + r * 4;
       for (let p = 1; p < 4; p++) {
         setByte(s, w + p, 0, getByte(other, w + p, 1));
         setByte(s, w + p, 1, this.assets.font[from + p]);
       }
     }
+  }
+  /** Not in the original: 4 pixels a frame when slow, or its own 8 when not. */
+  private redraw(s: Screen, slow: boolean) {
+    this.halfway = slow && !this.halfway;
+    if (!slow || this.halfway) this.nextColumn();
+    const { font } = this.assets, shift = this.halfway ? 4 : 0;
+    for (let r = 0; r < 32; r++) {
+      for (let p = 1; p < 4; p++) {
+        const byte = (i: number) => (this.shown[i] < 0 ? 0 : font[this.shown[i] + r * 4 + p]);
+        for (let i = 0; i < 40; i++) {
+          const pixels = shift ? ((byte(i) << 4) | (byte(i + 1) >> 4)) & 0xff : byte(i + 1);
+          setByte(s, at(i * 8, SCROLL_TOP + r) + p, i & 1, pixels);
+        }
+      }
+    }
+  }
+  /** The next 8 pixels of text, as a place in the font. */
+  private nextColumn(): number {
+    if (this.column === 0) this.glyph = this.nextGlyph();
+    const place = this.glyph * 512 + this.column * 128;
     this.column = (this.column + 1) & 3;
+    this.shown.copyWithin(0, 1);
+    this.shown[40] = place;
+    return place;
   }
   private nextGlyph(): number {
     for (;;) {

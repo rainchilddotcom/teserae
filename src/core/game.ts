@@ -4,13 +4,15 @@
 import type { Assets } from './assets.ts';
 import { Board } from './board.ts';
 import { Logo, Scroller, Wallpaper } from './effects.ts';
+import { ORIGINAL } from './options.ts';
+import type { Options } from './options.ts';
 import { Random } from './random.ts';
 import { GROUP, LINE, at, drawChar, drawShape, getByte, newScreen, setByte } from './screen.ts';
 import type { Screen } from './screen.ts';
 import { Title } from './title.ts';
 
 /** Keyboard codes. A released key is its code + 0x80. */
-export const KEY = { left: 0x4b, right: 0x4d, down: 0x50, space: 0x39, pause: 0x19, help: 0x62 } as const;
+export const KEY = { left: 0x4b, right: 0x4d, down: 0x50, up: 0x48, space: 0x39, pause: 0x19, help: 0x62 } as const;
 
 export type Mode = 'title' | 'game' | 'exited';
 
@@ -19,6 +21,17 @@ const LEVEL_POINTS = 1000, TOP_LEVEL = 6, FOUR_LINE_BONUS = 80;
 /** Gravity mask for each level. Level 1 has none: see setSpeed(). */
 const SPEEDS: Record<number, number> = { 2: 0x1f, 3: 0x0f, 4: 0x07, 5: 0x03, 6: 0x01 };
 const FLASH: Record<number, number> = { 8: 0x666, 7: 0x555, 6: 0x444, 5: 0x343, 4: 0x242, 3: 0x141, 2: 0x040 };
+
+const WELL_WIDTH = 10;
+/** The first and last columns of its 4 by 4 box that a piece uses. */
+function extent(piece: Uint8Array) {
+  let left = 3, right = 0;
+  piece.forEach((cell, i) => { if (cell) { left = Math.min(left, i & 3); right = Math.max(right, i & 3); } });
+  return { left, right };
+}
+
+/** The last of the eight shapes is a copy of shape 1. */
+const SECOND_L = 7;
 
 const NEXT_AT = at(240, 48), SCORE_AT = at(224, 111), LEVEL_AT = at(32, 73);
 /** The piece box is 12 cells right of and 2 rows below its board position. */
@@ -56,6 +69,8 @@ export class Game {
   private pauseWait = 0;
   private lastKey = 0;
   private dropped = false;
+  /** For toggle F11: the edge that the next turn should line up with. */
+  private anchor: { side: 'left' | 'right'; column: number } | undefined;
   private repeat = REPEAT_FRAMES;
   /** Where the piece was last drawn, and the time before that. */
   private drawn: Place;
@@ -64,9 +79,12 @@ export class Game {
   private readonly logo: Logo;
   private readonly title: Title;
   private readonly assets: Assets;
+  private readonly options: Options;
 
-  constructor(assets: Assets, seed: number) {
+  constructor(assets: Assets, seed: number, options: Options = ORIGINAL, highScore = 0) {
     this.assets = assets;
+    this.options = options;
+    this.highScore = highScore;
     this.random = new Random(seed);
     this.gamePalette = assets.gamePalette.slice();
     this.borderPalette = assets.borderPalette.slice();
@@ -81,8 +99,11 @@ export class Game {
     this.enterTitle();
   }
 
-  /** One screen refresh. `key` is the last byte the keyboard sent. */
-  frame(key: number) {
+  /**
+   * One screen refresh. `key` is the last byte the keyboard sent. `turn` also
+   * rotates the piece without disturbing `key`, which the original could not do.
+   */
+  frame(key: number, turn = false) {
     if (this.mode === 'exited') return;
     [this.invis, this.visscrn] = [this.visscrn, this.invis];
     if (this.mode === 'title') {
@@ -91,9 +112,9 @@ export class Game {
       return;
     }
     if (this.dead && key === KEY.space) { this.enterTitle(); return; }
-    if (!this.dead) this.play(key);
+    if (!this.dead) this.play(key, turn);
     this.wallpaper.draw(this.invis, this.gamePalette);
-    this.scroller.draw(this.invis, this.visscrn);
+    this.scroller.draw(this.invis, this.visscrn, this.options.slowScroll);
     this.logo.draw(this.invis);
     if (key === KEY.help) this.mode = 'exited';
   }
@@ -103,18 +124,6 @@ export class Game {
   private showPicture(picture: Uint16Array) {
     for (const s of [this.invis, this.visscrn]) { s.fill(0); s.set(picture.subarray(0, 200 * LINE)); }
   }
-  /**
-   * Not in the original: the boss key's way out. Ends a game early, keeping a
-   * high score, and goes to the title.
-   */
-  giveUp() {
-    if (this.mode !== 'game') return;
-    this.keepHighScore();
-    this.paused = false;
-    this.pauseWait = 0;
-    this.enterTitle();
-  }
-  private keepHighScore() { if (this.score > this.highScore) this.highScore = this.score; }
 
   /** [codego] */
   private enterTitle() {
@@ -131,8 +140,9 @@ export class Game {
     this.showPicture(this.assets.frame);
     this.random.next(); // drawn, then ignored, by the original
     this.drawNext();
-    this.setPiece(this.random.shape());
+    this.setPiece(this.pickShape());
     this.level = 1;
+    if (this.options.resetSpeed) this.mask = SPEEDS[2];
     this.setSpeed();
     this.score = 0;
     this.levelPoints = 0;
@@ -145,7 +155,14 @@ export class Game {
 
   // ---- play ------------------------------------------------------------
 
-  private play(key: number) {
+  private pickShape(): number {
+    for (;;) {
+      const shape = this.options.dice ? Math.floor(this.options.dice() * 8) : this.random.shape();
+      if (shape !== SECOND_L || this.options.doubleL) return shape; // or draw again
+    }
+  }
+
+  private play(key: number, turn: boolean) {
     if (this.flash > 0) {
       this.flash--;
       if (this.flash in FLASH) this.borderPalette[1] = FLASH[this.flash];
@@ -165,6 +182,7 @@ export class Game {
       else if (!this.land()) return;
     }
     this.drawPiece();
+    if (turn) this.rotate();
     this.control(key);
   }
 
@@ -176,26 +194,53 @@ export class Game {
     if (key !== this.lastKey) {
       this.lastKey = key;
       this.repeat = REPEAT_FRAMES;
-      if (key === KEY.space) this.rotate();
+      if (key === KEY.space || (key === KEY.up && this.options.upRotates)) this.rotate();
     } else if (--this.repeat === 0) this.repeat = REPEAT_FRAMES;
     else return;
     if (key === KEY.right) this.move(1);
     else if (key === KEY.left) this.move(-1);
   }
   /** [goright, goleft] */
-  private move(dx: number) { if (!this.board.collides(this.piece, this.x + dx, this.y)) this.x += dx; }
+  private move(dx: number) {
+    if (this.board.collides(this.piece, this.x + dx, this.y)) return;
+    this.x += dx;
+    this.anchor = undefined;
+  }
   /** [gorotate] Counter-clockwise, in place or not at all. */
   private rotate() {
     const turned = new Uint8Array(16);
     for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) turned[(3 - c) * 4 + r] = this.piece[r * 4 + c];
-    if (!this.board.collides(turned, this.x, this.y)) this.piece.set(turned);
+    if (this.options.offWalls) this.rotateOffWalls(turned);
+    else if (!this.board.collides(turned, this.x, this.y)) this.piece.set(turned);
+  }
+  /**
+   * Not in the original. A blocked piece is nudged sideways, never up. Unlike in
+   * most games the nudge is undone: unless the piece has been moved, the next
+   * turn puts it back against whatever it was touching before.
+   */
+  private rotateOffWalls(turned: Uint8Array) {
+    const fits = (x: number) => !this.board.collides(turned, x, this.y);
+    const before = extent(this.piece), after = extent(turned), left = this.x + before.left, right = this.x + before.right;
+    const a = this.anchor;
+    const tries = [this.x, this.x + 1, this.x - 1];
+    if (after.right - after.left === 3) tries.push(this.x + 2, this.x - 2); // the long bar, on its way to lying flat
+    if (a) tries.unshift(a.column - after[a.side]);
+    const x = tries.find(fits);
+    if (x === undefined) return;
+    // Remember which side it was against, if any, for the next turn.
+    const nudge = x - this.x;
+    if (left === 1 || (nudge > 0 && right !== WELL_WIDTH)) this.anchor = { side: 'left', column: left };
+    else if (right === WELL_WIDTH || nudge < 0) this.anchor = { side: 'right', column: right };
+    else this.anchor = undefined;
+    this.x = x;
+    this.piece.set(turned);
   }
 
   /** [fixobject] Returns false if this ends the game. */
   private land(): boolean {
     if (this.y === 0) {
       this.dead = true;
-      this.keepHighScore();
+      if (this.score > this.highScore) this.highScore = this.score;
       return false;
     }
     this.drawPiece();
@@ -218,7 +263,7 @@ export class Game {
     }
     this.drawScore();
     const upcoming = this.next;
-    this.next = this.random.shape();
+    this.next = this.pickShape();
     for (const s of [this.invis, this.visscrn]) {
       for (let line = 0, w = NEXT_AT; line < 32; line++, w += LINE) s[w] = s[w + GROUP] = 0;
     }
@@ -259,7 +304,7 @@ export class Game {
 
   // ---- drawing ---------------------------------------------------------
 
-  private setPiece(shape: number) { this.piece.set(this.assets.shapes.subarray(shape * 16, shape * 16 + 16)); }
+  private setPiece(shape: number) { this.anchor = undefined; this.piece.set(this.assets.shapes.subarray(shape * 16, shape * 16 + 16)); }
 
   private drawNext() {
     for (const s of [this.invis, this.visscrn]) drawShape(s, this.assets.shapes, this.next * 16, 240, 48);

@@ -1,6 +1,8 @@
   #article { position: fixed; inset: 0; overflow: auto; background: #fff; color: #24292f; font: 17px/1.6 system-ui, "Segoe UI", sans-serif; outline: none; }
   #article header { border-bottom: 1px solid #d8dee4; padding: 18px max(20px, calc(50% - 580px)); color: #57606a; font-size: 15px; }
   #article header p { margin: 0; }
+  #article header .back { float: right; }
+  #article ul { padding-left: 24px; }
   #article .blog { color: #24292f; font-size: 20px; font-weight: 600; }
   #article main { max-width: 1200px; margin: 0 auto; padding: 32px 20px 64px; }
   #article h1 { font-size: 34px; line-height: 1.2; margin: 0 0 8px; max-width: 24em; }

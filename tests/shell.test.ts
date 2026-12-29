@@ -7,9 +7,9 @@ import { Clock } from '../src/shell/clock.ts';
 import { wrap } from '../src/shell/desktop.ts';
 import { Keyboard } from '../src/shell/keys.ts';
 import { Machine } from '../src/shell/machine.ts';
-import { BLACK } from '../src/shell/paint.ts';
+import { BLACK, WHITE } from '../src/shell/paint.ts';
 import { loadAssets } from '../tools/assets.mts';
-import { buildPage } from '../tools/build.mts';
+import { buildPage, buildUnlisted, passwordFiles } from '../tools/build.mts';
 
 const README = readFileSync(new URL('../original/Read_me.txt', import.meta.url), 'latin1');
 const assets = loadAssets();
@@ -30,12 +30,14 @@ test('clicking TESERAE.PRG boots to the title, through a black screen', () => {
   assert.equal(m.where, 'desktop');
   m.click(136, 72);
   assert.equal(m.where, 'booting');
+  assert.equal(m.lines, 200);
   run(m, 5);
   assert.ok(!isBlack(m));
   run(m, 30);
   assert.ok(isBlack(m));
   run(m, 25);
   assert.equal(m.where, 'title');
+  assert.equal(m.lines, 240, 'the program opens the lower border');
   assert.ok(!isBlack(m));
 });
 
@@ -44,7 +46,7 @@ test('the desktop: missing the icon does nothing, Enter boots, and the readme op
   m.click(300, 200);
   assert.equal(m.where, 'desktop');
   m.click(244, 72);
-  assert.equal(m.desktop.view, 'readme');
+  assert.equal(m.desktop.view, 'reader');
   m.keyDown('PageDown', false);
   assert.ok(m.desktop.scroll > 0);
   m.keyDown('Enter', false);
@@ -66,6 +68,7 @@ test('Space starts a game after half a second of black, and Help returns to the 
   run(m, 10);
   tap(m, 'Backspace');
   assert.equal(m.where, 'desktop');
+  assert.equal(m.lines, 200);
   assert.ok(!isBlack(m));
   m.keyDown('Enter', false);
   run(m, 60);
@@ -103,6 +106,21 @@ test('the clock gives 50 frames a second at any refresh rate, and forgets long p
   assert.equal(c.frames(60_020), 1);
 });
 
+test('the desktop keeps to 200 lines, with white border below, whatever is open', () => {
+  const m = machine();
+  const border = () => m.pixels.subarray(200 * 320).every((p) => p === WHITE);
+  m.desktop.move(160, 235);
+  assert.equal(m.desktop.pointer.y, 199, 'the pointer stops at the edge');
+  for (const view of ['files', 'menu', 'reader', 'about', 'rainchild', 'notice'] as const) { m.desktop.view = view; m.frame(); assert.ok(border(), view); }
+  m.togglePanel();
+  m.frame();
+  assert.ok(border(), 'panel');
+  m.togglePanel();
+  m.act('boot');
+  m.frame();
+  assert.ok(border(), 'booting');
+});
+
 test('the readme fits its window with no words lost', () => {
   const lines = wrap(README, 35);
   assert.ok(lines.every((l) => l.length <= 35), lines.find((l) => l.length > 35));
@@ -112,7 +130,7 @@ test('the readme fits its window with no words lost', () => {
 
 test('the built page is one self-contained file, and its game plays exactly like the source', () => {
   const page = buildPage();
-  assert.doesNotMatch(page, /<(img|iframe)|<link(?![^>]+href="data:)|<script[^>]+src=|https?:\/\/(?!www\.w3\.org\/2000\/svg)/);
+  assert.doesNotMatch(page, /<(img|iframe)|<link(?![^>]+href="data:)|<script[^>]+src=|https?:\/\/(?!www\.w3\.org\/2000\/svg|www\.rainchild\.com['"]|github\.com\/rainchilddotcom\/teserae['"])/);
   const code = page.split('<script type="module">')[1].split('</script>')[0];
   // Run everything but main.ts, which needs a browser.
   const library = code.slice(0, code.lastIndexOf('const module0 = '));
@@ -131,14 +149,14 @@ test('the built page is one self-contained file, and its game plays exactly like
 });
 
 test('the readme scroll bar: drag, page, and hold the arrows', () => {
-  const m = machine(), d = m.desktop, x = 306, last = d.lines.length - 23;
+  const m = machine(), d = m.desktop, x = 306, last = d.lines.length - 20, bottom = 185;
   const drag = (from: number, to: number) => { m.press(x, from); d.move(x, to); d.release(); m.click(x, to); };
   d.open('readme');
 
   drag(d.thumb.y + 4, 400); // well off the bottom of the screen
   assert.equal(d.scroll, last);
-  assert.equal(d.view, 'readme', 'letting go outside the window does not close it');
-  assert.equal(d.thumb.y + d.thumb.h, 220, 'the thumb reaches the end of the track');
+  assert.equal(d.view, 'reader', 'letting go outside the window does not close it');
+  assert.equal(d.thumb.y + d.thumb.h, bottom, 'the thumb reaches the end of the track');
   drag(d.thumb.y + 4, -50);
   assert.equal(d.scroll, 0);
 
@@ -154,14 +172,14 @@ test('the readme scroll bar: drag, page, and hold the arrows', () => {
   m.click(x, 30);
 
   d.scroll = 0;
-  m.press(x, 200);
-  d.release(); m.click(x, 200);
-  assert.equal(d.scroll, 22, 'below the thumb: down a page');
-  m.press(x, 41);
-  d.release(); m.click(x, 41);
+  m.press(x, bottom - 2);
+  d.release(); m.click(x, bottom - 2);
+  assert.equal(d.scroll, 19, 'below the thumb: down a page');
+  m.press(x, 38);
+  d.release(); m.click(x, 38);
   assert.equal(d.scroll, 0, 'above it: up a page');
 
-  m.press(x, 225);
+  m.press(x, bottom + 5);
   assert.equal(d.scroll, 1);
   run(m, 14);
   assert.equal(d.scroll, 1);
@@ -171,7 +189,21 @@ test('the readme scroll bar: drag, page, and hold the arrows', () => {
   const stopped = d.scroll;
   run(m, 30);
   assert.equal(d.scroll, stopped);
-  m.click(x, 225);
-  m.click(14, 22);
+  m.click(x, bottom + 5);
+  m.click(14, 19);
   assert.equal(d.view, 'files', 'the close box still works');
+});
+
+test('the unlisted page asks not to be indexed, and does not link to the source', () => {
+  const page = buildUnlisted();
+  assert.match(page, /<meta name="robots" content="noindex, nofollow">/);
+  assert.doesNotMatch(page, /github/i);
+  assert.doesNotMatch(buildPage(), /noindex/);
+});
+
+test('the password files hold no plain password', () => {
+  const files = passwordFiles({ user: 'friend', password: 'password', folder: '/home/someone/example.com/teserae/' });
+  assert.equal(files['.htpasswd'], 'friend:{SHA}W6ph5Mm5Pz8GgiULbPgzG37mj9g=\n'); // a published example of Apache's format
+  assert.match(files['.htaccess'], /AuthUserFile "\/home\/someone\/example\.com\/teserae\/\.htpasswd"/);
+  assert.match(files['.htaccess'], /^ErrorDocument 401 "<[^"]+url=\/'[^"]+"$/m, 'a page, not an address');
 });

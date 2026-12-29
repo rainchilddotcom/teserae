@@ -8,6 +8,7 @@ export class Speaker {
   private output: GainNode | undefined;
   private tune: Tune | undefined;
   private nextFrame = 0;
+  private silent = false;
   private readonly dump: Promise<Uint8Array>;
   private data: Uint8Array | undefined;
   private readonly loopTo: number;
@@ -31,7 +32,7 @@ export class Speaker {
     if (!c || !this.data || c.state !== 'running') return;
     if (!this.tune) {
       this.tune = new Tune(this.data, this.loopTo, c.sampleRate);
-      this.output = new GainNode(c, { gain: VOLUME });
+      this.output = new GainNode(c, { gain: this.silent ? 0 : VOLUME });
       this.output.connect(c.destination);
       this.nextFrame = 0;
     }
@@ -46,6 +47,12 @@ export class Speaker {
       source.start(this.nextFrame / c.sampleRate);
       this.nextFrame += size;
     }
+  }
+  /** Silence it without stopping, so the tune keeps its place in time. */
+  mute(silent: boolean) {
+    if (silent === this.silent) return;
+    this.silent = silent;
+    if (this.output) this.output.gain.value = silent ? 0 : VOLUME;
   }
   /** Freeze or continue in place, for when the page is hidden. */
   hold(held: boolean) {

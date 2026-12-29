@@ -17,7 +17,7 @@ A faithful browser reimplementation, in progress, of **Teserae**, a 1992 Atari S
 | 3. Playable in a browser, booting from an ST-style desktop | Done |
 | 4. Music | Done |
 | 5. Boss key, credits, single-file build | Done |
-| 6. Optional gameplay toggles | Next |
+| 6. Optional gameplay toggles | Done |
 
 **It is playable, with music.**
 
@@ -29,10 +29,37 @@ Run `npm run build`, then open `dist/teserae.html`. It is a single file and work
 |---|---|
 | Left, Right | Move |
 | Space | Rotate; start a game |
+| Up | Rotate |
 | Down | Drop faster |
 | P | Pause |
+| M | Music on or off |
+| F1 | Control Panel: the settings below, and a list of the keys |
 | Escape | Toggles Boss Screen: hides the game behind an interesting blog post with some fun facts about the game and code |
 | Backspace (delete on a Mac) | Leave the game (Help on the ST) |
+
+The page has a short introduction beside or above the monitor, with a button to read the story behind the game. That is the same article the boss key shows. It covers the authors, how the program works and why it is being kept, and offers the original files.
+
+### Settings
+
+Press F1 at any time, even in the middle of a game. Choices and the high score are remembered in the browser.
+
+| Setting | Normally | In 1992 |
+|---|---|---|
+| New game resets the speed | On | Off: a new game kept the last one's speed until level 2 |
+| One L is twice as likely | On | On |
+| Truly random pieces | Off | Off: a fixed sequence that repeats after 2,048 pieces |
+| Rotate while moving | On | Off: rotating stopped a held direction |
+| Up arrow rotates | On | Off |
+| Rotate off walls | On | Off: a piece with no room to turn stayed as it was |
+| Save the high score | On | Off |
+| Backspace leaves the title | On | Off: only a game could be left |
+| Music | On | On |
+| Slower scroll text | On | Off: twice as fast |
+| CRT monitor | On | On: everyone had one |
+
+**Options → Reset to 1992** on the desktop sets that whole column at once, and then it plays exactly like the original. **Reset to modern** goes back.
+
+The desktop's other menus are worth a look too, especially **File → Show hidden files**.
 
 ## How we know it is faithful
 
@@ -45,6 +72,7 @@ You need Node.js 22.18 or later. There is nothing to install.
 ```
 npm start          # play at http://localhost:8092, rebuilt on every visit
 npm run build      # write dist/teserae.html
+npm run build:unlisted  # write dist/unlisted/teserae/ to upload, behind a password from .env.unlisted
 npm test           # run every test, about 20 seconds
 npm run capture    # play the original and save screenshots to captures/
 ```
@@ -64,7 +92,7 @@ node tools/analyze_prg.js
 | `src/core/` | The new game: rules, effects and drawing, with no browser code |
 | `src/video/` | Turns the game's screens into pixels, with its line-by-line colours |
 | `src/sound/` | The ST's sound chip, and the player for the tune, which is chip instructions rather than sound |
-| `src/article/` | The boss key's blog post. Its code listings are filled in by the build |
+| `src/article/` | The story of the game, which is also the boss key's blog post. Its code listings are filled in by the build |
 | `src/shell/` | The desktop, booting, keyboard, timing, sound output and page |
 | `tests/` | Tests, including the side-by-side comparison |
 | `tools/oracle/` | The interpreter. `cpu68000.ts` is reusable elsewhere |
@@ -81,6 +109,8 @@ node tools/analyze_prg.js
 The original game: The Albanian Sausage Corporation. Code by Ste B, graphics by The Outrunner (Nick), scroller font by Spaz.
 
 The music is "Atomix (Cybermind)" by Mad Max (Jochen Hippel), listed in the [SNDH archive](https://sndh.atari.org/?ID=2180). The game itself does not credit it.
+
+The remake is by [Rainchild](https://www.rainchild.com), built with the help of AI tools: they did the disassembly and wrote most of the code and documentation, and the design decisions and play testing are human. The tests compare the result with the original program, so its accuracy does not rest on anyone's word.
 
 This is an unofficial fan project, not connected with or endorsed by the original authors.
 

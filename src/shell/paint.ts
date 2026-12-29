@@ -1,7 +1,7 @@
 // Simple drawing for the desktop, with our own lettering.
 import { HEIGHT, WIDTH, rgba } from '../video/picture.ts';
 
-export const WHITE = rgba(0x777), BLACK = rgba(0), GREEN = rgba(0x070), GREY = rgba(0x555), RED = rgba(0x700);
+export const WHITE = rgba(0x777), BLACK = rgba(0), GREEN = rgba(0x070), GREY = rgba(0x555);
 
 // A 5x7 font drawn for this project. Each character is seven rows, each row one
 // base-32 digit whose five bits are the pixels. Starts at the space character.
@@ -28,17 +28,32 @@ export class Paint {
     this.rect(x, y, w, h, BLACK);
     this.rect(x + 1, y + 1, w - 2, h - 2, inside);
   }
-  text(s: string, x: number, y: number, colour = BLACK) {
+  text(s: string, x: number, y: number, colour = BLACK) { this.letters(s, x, y, 1, () => colour); }
+  /** Lettering at any size, with a colour for each line of pixels. */
+  letters(s: string, x: number, y: number, size: number, colour: (line: number) => number) {
     for (const ch of s) {
       const glyph = FONT[ch === '£' ? POUND : ch.charCodeAt(0) - 32] ?? FONT[31];
       const drop = 'gpqy'.includes(ch) ? 1 : 0; // tails hang below the line
       for (let r = 0; r < 7; r++) {
         const row = parseInt(glyph[r], 32);
         const bold = (row << 1) | row; // two pixels thick, as on the ST
-        for (let b = 0; b < 6; b++) if ((bold >> (5 - b)) & 1) this.rect(x + 1 + b, y + r + drop, 1, 1, colour);
+        for (let b = 0; b < 6; b++) {
+          if ((bold >> (5 - b)) & 1) for (let l = 0; l < size; l++) this.rect(x + (1 + b) * size, y + (r + drop) * size + l, size, 1, colour(r * size + l));
+        }
       }
-      x += 8;
+      x += 8 * size;
     }
+  }
+  /** An ST window: a close box, and a title on a striped bar. */
+  window(b: { x: number; y: number; w: number; h: number }, title: string) {
+    this.box(b.x, b.y, b.w, b.h);
+    for (let y = b.y + 2; y < b.y + 12; y += 2) this.rect(b.x + 14, y, b.w - 16, 1, BLACK);
+    this.rect(b.x, b.y + 12, b.w, 1, BLACK);
+    this.rect(b.x + 12, b.y, 1, 12, BLACK);
+    this.sprite(['#...#', '.#.#.', '..#..', '.#.#.', '#...#'], b.x + 4, b.y + 4, { '#': BLACK });
+    const w = title.length * 8 + 8, x = b.x + ((b.w - w) >> 1);
+    this.rect(x, b.y + 1, w, 11, WHITE);
+    this.text(title, x + 4, b.y + 3);
   }
   /** A filled oval with a black outline. */
   oval(cx: number, cy: number, rx: number, ry: number, inside = WHITE) {

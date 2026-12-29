@@ -16,13 +16,13 @@ A browser version of Teserae (Atari ST, 1992) that plays, looks and sounds like 
 
 **In scope:** title screen, game, all effects, music, high score, pause.
 
-**Out of scope:** touch controls, wall-kicks, hard drop, ghost piece, new graphics, online scores.
+**Out of scope:** touch controls, hard drop, ghost piece, new graphics, online scores.
 
 ### 1.1 Two phases (owner's decision)
 
 **Phase A, faithful core.** Reproduce the original's gameplay exactly, bugs included. The only additions sit outside the game itself: the ST desktop it boots from (8.6) and the boss key (6.10).
 
-**Phase B, enhancement toggles.** Start only once phase A passes its tests and is playable. Settings are kept in `localStorage` and changed from a Control Panel on the ST desktop (8.6).
+**Phase B, enhancement toggles.** Start only once phase A passes its tests and is playable. Settings are kept in `localStorage` and changed from the Control Panel (8.7).
 
 | ID | Toggle | Default | Original behaviour | The other setting |
 |---|---|---|---|---|
@@ -35,16 +35,24 @@ A browser version of Teserae (Atari ST, 1992) that plays, looks and sounds like 
 | **F7** | Up arrow rotates | **On** | Off: only Space rotates | On: Up also rotates, for one-handed play. It must not start a game |
 | **F8** | CRT monitor look | **On** | Off: plain square pixels | On: a CRT pixel overlay, the ST's overscan border on every side, and a physical monitor bezel around it |
 | **F9** | Help works on the title screen | **On** | Off: the title ignores Help, and only a game (including game over) can be left. Confirmed with the oracle | On: Help or Backspace also returns to the desktop from the title |
-| **F10** | Slower scroll text | **Off** until compared | Off: 8 pixels a frame (400 a second), 12.5 letters a second | On: 4 pixels a frame, half the speed. One pass of the text takes about 18 minutes instead of 9. It must switch live during play, so the owner can compare the two and choose the default |
+| **F10** | Slower scroll text | **On** (chosen after comparing) | Off: 8 pixels a frame (400 a second), 12.5 letters a second | On: 4 pixels a frame, half the speed. One pass of the text takes about 18 minutes instead of 9. It can be switched in mid-game |
+| **F11** | Rotate off walls | **On** | Off: a piece with no room to turn does not turn | On: it is nudged sideways until it fits (1.1.1) |
 
-Also planned for this phase, though not a toggle: a **controls screen**. The F1 *key* (not toggle F1 above) pauses the game and lists the keys; F1 or Escape closes it and the game carries on. The Desk menu shows the same list, because on a Mac F1 usually needs Fn. The page must stop the browser opening its own help.
+The keys are listed on the same panel, which the F1 *key* (not toggle F1 above) opens anywhere.
 
 More may be added. Rules:
 
 - `core` takes these as plain options and never reads storage itself.
 - F8 and F9 belong to the shell and do not touch `core`. F8 must only ever change how the finished picture is shown. Draw our own bezel, with no Atari logo or name.
 - F8's side borders: the original opens only the **lower** border (it switches the sync register once a frame, never on each line), so the scroll text, wallpaper and logo stop at 320 pixels. But an ST fills its borders with **colour 0**, so the blue bar behind the scroller (10.3) carries on to both edges of the monitor. Everywhere else colour 0 is black. Below the last opened line, the border is colour 0 too.
-- With F1, F4, F7 and F10 off, F2 on and F3 off, `core` must match the original exactly. The tests in section 11 always use those settings, whatever the player defaults are.
+- With F1, F4, F7, F10 and F11 off, F2 on and F3 off, `core` must match the original exactly. The tests in section 11 always use those settings, whatever the player defaults are.
+
+#### 1.1.1 Rotate off walls (F11)
+
+- Try the piece where it is, then one square right, then one left. The long bar, when turning to lie flat, may also go two right or two left. If nothing fits, it does not turn. It is never lifted.
+- Settled blocks count the same as walls.
+- **No drift.** In most modern games a nudge is permanent, so turning twice at a wall leaves the piece away from it. Here a piece that was touching a wall, or was nudged, remembers that edge, and the next turn tries to line up with it first. Moving sideways, or a new piece, forgets it. **[choice]**
+- In open space, pieces turn exactly as in the original.
 
 ### 1.2 Platform **[choice]**
 
@@ -317,8 +325,10 @@ Escape instantly swaps the whole page for a harmless-looking technical blog arti
 - Switch within one browser refresh, with no animation. Build the article at startup so nothing has to load.
 - The article scrolls normally. While it is showing, no other key reaches the game.
 - Links in the article never change the address bar or history. The page's own address still says what it is, which we cannot hide.
-- At the bottom, a plain "Older posts" link leaves the game and goes to the title screen. **[choice]** The current score still counts towards the high score.
+- At the top and bottom, a plain "Back to previous page" link does the same as Escape: back to the same moment, in a game or on the desktop. Its wording must not give the game away.
 - It is a separate page layer and never touches the game's buffers, so the oracle comparison is unaffected.
+
+**It is also the museum page.** The game page has a header, a short blurb and a "Read the story behind it" button outside the emulated screen, beside the monitor or above it, whichever leaves the picture larger. The button opens this same article. So the article also says who made the game, offers the original program and readme unchanged, and says that the project is unofficial, makes no money, claims no ownership and will be taken down if its authors ask. State only what the original files or a source confirm.
 
 **The article.** An invented blog, plain and slightly dull at first glance, with real content. Working title: *Notes on self-modifying code and other 1992 habits*. No real names beyond the credits, including the music's, no real company branding, and no invented quotes.
 
@@ -463,9 +473,38 @@ The page opens on a homage to the Atari ST's green desktop, with the floppy alre
 - **`READ_ME.TXT`:** opens the original readme in a second window. Its scroll bar can be dragged, clicked above or below the thumb to move a page, or stepped with its arrows, which repeat while held.
 - **Look:** the bee is black and white. The disks and bin are drawn with some depth. A selected icon inverts inside its outline, so it keeps its size.
 - **Exit:** the original's Help key returned to the desktop, so ours does too. The music stops, and booting again starts the program afresh, apart from saved settings and the high score.
-- **Phase B:** `Desk → Control Panel` holds the toggles from 1.1.
-- The other menus and icons can be decoration.
+- **Menus:** click a title to open it, then slide along the bar to change menus. From the keyboard, Up reaches the menus, the arrows move and Enter chooses.
+
+  | Menu | Entries |
+  |---|---|
+  | Desk | About Teserae..., About Rainchild... |
+  | File | Show hidden files (off at first, and remembered) |
+  | View | CRT monitor (the same setting as F8), View Blog (the boss key's article) |
+  | Options | Control Panel... (8.7), Reset to modern, Reset to 1992 |
+
+- **`SCROLLER.TXT`:** the hidden file. It holds the game's whole scroll text, taken from the program's own data, with pauses of 8 or more spaces turned into paragraph breaks.
+- **About Rainchild:** who made the remake, that AI helped, and links to the site and source code. They open in a new tab, and only when clicked: the game itself never goes online.
+- **Resets:** "modern" restores the player defaults in 1.1. "1992" restores the original's behaviour, with the CRT look on, since that is what people had. Each says what it did. Neither touches the saved high score or the hidden files choice.
+- The disks and bin are decoration.
 - Draw the icons and lettering ourselves. Do not copy the ST's system font, artwork or the Atari logo. **[choice]**
+- **About box:** `Desk → About Teserae...` shows the credits and the saved high score, under a title drawn like the game's scroll text on its blue bar. The original shows the high score only in the title screen's text, about 80 seconds in, and ours still does.
+- **Size and border:** the desktop, its windows and its pointer keep to 320 × 200, because only the game opens the lower border. Everything outside that is white, colour 0 on an ST desktop, including the picture's last 40 lines. With the CRT look off, the page shows only those 200 lines, and grows to 240 when the program starts. The pixels stay the same size.
+
+### 8.7 The Control Panel (phase B)
+
+One panel shows every toggle from 1.1 and lists the keys.
+
+- **Opening:** the F1 key, on the desktop, the title and in a game, or `Options → Control Panel...`. F1, the close box or a click outside closes it. The page stops the browser opening its own help. It does not open while booting.
+- **In a game:** the game freezes behind it and carries on when it closes; held keys are forgotten. The music plays on, so its toggle can be heard. A game paused with P stays paused.
+- **Changing:** Up and Down select, Space or Enter changes, or click a row. Changes apply and are saved at once.
+- **Escape is still the boss key**, and returns to the open panel. This replaces an earlier plan for Escape to close it: closing would have put the game back on screen just when it should vanish. **[choice]**
+- The selected setting is also announced to screen readers.
+
+Storage: `teserae.settings` (JSON) and `teserae.highscore`. Missing, damaged or forbidden storage means the defaults, never an error. The stored high score only ever goes up. Leaving a game with Help counts its score too, since the original would have forgotten it anyway. Turning F6 off stops reading and saving it, but does not erase it. **[choice]**
+
+**Rotate while moving (F4)** applies only during play: at game over and in pause, Space behaves as before.
+
+**The CRT look (F8)** shows 40 ST pixels of border on every side of a normal 200-line screen (the game opens the lower 40), with scan lines and, from 3 screen pixels per ST pixel, faint red, green and blue stripes. It uses whole-number sizes unless that would waste more than 15% of the space.
 
 ---
 
@@ -623,6 +662,6 @@ Credit in the desktop's `Desk → About` box: The Albanian Sausage Corporation; 
 | 3 | Picture and shell (**done**) | It boots from the desktop and is playable in a browser at 50 Hz |
 | 4 | Music (**done**) | The register dump loops and plays |
 | 5 | Finish phase A (**done**; the owner played it and found it authentic) | The desktop, boss key, credits and single-file build work, and the project owner has played it |
-| 6 | Phase B toggles | Settings screen, `localStorage`, one test per toggle |
+| 6 | Phase B toggles (**done**) | Settings screen, `localStorage`, one test per toggle |
 
 If the oracle contradicts this spec, the oracle is right: fix the spec, then the code.

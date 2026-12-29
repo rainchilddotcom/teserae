@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { Machine } from '../src/shell/machine.ts';
-import { BLACK } from '../src/shell/paint.ts';
+import { Memory } from '../src/shell/settings.ts';
 import { buildArticle } from '../tools/article.mts';
 import { loadAssets } from '../tools/assets.mts';
 
@@ -12,7 +12,9 @@ const run = (m: Machine, n: number) => { for (let i = 0; i < n; i++) m.frame(); 
 const press = (m: Machine, code: string) => { m.keyDown(code, false); m.frame(); m.keyUp(code); m.frame(); };
 const picture = (m: Machine) => Buffer.from(m.pixels.buffer).toString('latin1');
 function playing(frames = 0) {
-  const m = new Machine(assets, README, () => 1);
+  const items = new Map<string, string>();
+  const store = { getItem: (k: string) => items.get(k) ?? null, setItem: (k: string, v: string) => { items.set(k, v); } };
+  const m = new Machine(assets, README, () => 1, new Memory(store));
   m.keyDown('Enter', false);
   run(m, 60);
   press(m, 'Space');
@@ -44,7 +46,7 @@ test('Escape works everywhere, a held Escape counts once, and held keys are forg
   there();
   m.desktop.open('readme');
   there();
-  assert.equal(m.desktop.view, 'readme', 'it leaves an open window alone');
+  assert.equal(m.desktop.view, 'reader', 'it leaves an open window alone');
   m.keyDown('Enter', false);
   m.desktop.open('game');
   m.keyDown('Enter', false);
@@ -69,30 +71,17 @@ test('a game paused with P is still paused afterwards', () => {
   assert.ok(m.game!.paused);
 });
 
-test('"Older posts" ends the game, keeps a high score, and the next game starts cleanly', () => {
-  const m = playing();
+test('the article is always left exactly where it was opened, whichever way', () => {
+  const page = buildArticle();
+  assert.equal(page.match(/<a href="#" class="back">Back to previous page</g)!.length, 2, 'at the top and the bottom');
+  assert.doesNotMatch(page, /desktop/i, 'nothing in it gives the game away');
+  const m = playing(100);
   m.game!.score = 1234;
-  press(m, 'KeyP');
-  m.leaveArticle();
-  assert.equal(m.where, 'game', 'only from the article');
+  const { level, x, y } = m.game!;
   m.keyDown('Escape', false);
-  m.leaveArticle();
-  assert.ok(!m.boss);
-  assert.equal(m.where, 'title');
-  assert.equal(m.game!.highScore, 1234);
-  run(m, 1);
-  assert.ok(m.pixels.every((p) => p === BLACK));
-  run(m, 40);
-  press(m, 'Space');
-  run(m, 40);
+  m.toggleBoss(); // the link
   assert.equal(m.where, 'game');
-  assert.ok(!m.game!.paused);
-  assert.equal(m.game!.score, 0);
-
-  const d = new Machine(assets, README, () => 1);
-  d.keyDown('Escape', false);
-  d.leaveArticle();
-  assert.equal(d.where, 'desktop', 'with no game to leave, it just goes back');
+  assert.deepEqual([m.game!.score, m.game!.level, m.game!.x, m.game!.y], [1234, level, x, y]);
 });
 
 test('the article: listings filled in, tags balanced, links that lead somewhere', () => {
@@ -103,4 +92,12 @@ test('the article: listings filled in, tags balanced, links that lead somewhere'
     assert.equal(page.match(new RegExp(`<${tag}[ >]`, 'g'))!.length, page.match(new RegExp(`</${tag}>`, 'g'))!.length, tag);
   }
   for (const [, id] of page.matchAll(/href="#(\w+)"/g)) assert.ok(page.includes(`id="${id}"`), id);
+});
+
+test('the article offers the original files, byte for byte', () => {
+  const page = buildArticle();
+  for (const [shown, name] of [['TESERAE.PRG', 'teserae.prg'], ['READ_ME.TXT', 'Read_me.txt']]) {
+    const data = page.match(new RegExp(`base64,([^"]+)" download="${shown}"`))![1];
+    assert.ok(Buffer.from(data, 'base64').equals(readFileSync(new URL(`../original/${name}`, import.meta.url))), name);
+  }
 });
