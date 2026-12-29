@@ -1,0 +1,61 @@
+Teserae reimplementation: licence and scope
+===========================================
+
+This repository mixes new work with material from the original 1992 game.
+The licence at the end covers ONLY the new work.
+
+
+What the licence covers
+-----------------------
+
+The new source code, tests, tools and documentation written for this project,
+to the extent that the project's contributors hold rights in them.
+
+
+What it does NOT cover
+----------------------
+
+Teserae (Atari ST, 1992) and everything taken from it. Those rights remain with
+The Albanian Sausage Corporation and the other original authors: code by Ste B,
+graphics by The Outrunner (Nick), scroller font by Spaz. The author of the music
+is not known to us. No licence to any of this is granted or implied here.
+
+That includes:
+
+  original/     the game and its readme, as released
+  assets/       graphics, fonts, music, text and data extracted from the game
+  disasm/       a disassembly of the game's code, and its symbols
+  captures/     screenshots of the game
+  Quotations from the game's code, text, data and pictures anywhere else,
+  including the documentation.
+
+The game's name, design and appearance are also not ours to license. The code in
+src/core/ was written by studying the original and reproduces its behaviour
+closely. The licence covers our contribution to it, not any rights the original
+authors may have in what it reproduces.
+
+tools/depack_atomik.js and tools/depack_ice.js follow the decompression routines
+found in the game (Atomik and Pack-Ice). The licence covers our contribution to
+them, not any rights the authors of those routines may have.
+
+If you hold rights in the original and would like something changed or removed,
+please open an issue on the repository.
+
+
+Licence for the new work: MIT No Attribution (SPDX: MIT-0)
+----------------------------------------------------------
+
+Copyright 2026 the teserae reimplementation contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in the
+Software without restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+Software, and to permit persons to whom the Software is furnished to do so.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

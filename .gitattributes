@@ -1,0 +1,12 @@
+# Our own text files are stored with plain newlines on every system.
+* text=auto eol=lf
+
+# The 1992 release must stay byte for byte as it was, line endings included.
+original/** -text
+
+*.prg binary
+*.bin binary
+*.png binary
+
+# Generated from the original program, so left out of language statistics.
+disasm/** linguist-generated

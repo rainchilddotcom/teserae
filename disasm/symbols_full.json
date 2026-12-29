@@ -1,0 +1,1277 @@
+[
+  {
+    "name": "lev",
+    "type": 41472,
+    "val": 1364
+  },
+  {
+    "name": "loi",
+    "type": 41472,
+    "val": 13710
+  },
+  {
+    "name": "n.1",
+    "type": 41472,
+    "val": 7158
+  },
+  {
+    "name": "n.2",
+    "type": 41472,
+    "val": 7176
+  },
+  {
+    "name": "n.3",
+    "type": 41472,
+    "val": 7194
+  },
+  {
+    "name": "n.4",
+    "type": 41472,
+    "val": 7216
+  },
+  {
+    "name": "pre",
+    "type": 41472,
+    "val": 12694
+  },
+  {
+    "name": "rte",
+    "type": 41472,
+    "val": 13100
+  },
+  {
+    "name": "vbl",
+    "type": 41472,
+    "val": 13010
+  },
+  {
+    "name": "font",
+    "type": 41472,
+    "val": 46290
+  },
+  {
+    "name": "hbla",
+    "type": 41472,
+    "val": 13194
+  },
+  {
+    "name": "l.ex",
+    "type": 41472,
+    "val": 12622
+  },
+  {
+    "name": "lret",
+    "type": 41472,
+    "val": 5500
+  },
+  {
+    "name": "main",
+    "type": 41472,
+    "val": 828
+  },
+  {
+    "name": "pal3",
+    "type": 41472,
+    "val": 35174
+  },
+  {
+    "name": "pal4",
+    "type": 41472,
+    "val": 35206
+  },
+  {
+    "name": "pre1",
+    "type": 41472,
+    "val": 12700
+  },
+  {
+    "name": "text",
+    "type": 41472,
+    "val": 39200
+  },
+  {
+    "name": "vbl2",
+    "type": 41472,
+    "val": 13102
+  },
+  {
+    "name": "xpos",
+    "type": 41472,
+    "val": 14720
+  },
+  {
+    "name": "ypos",
+    "type": 41472,
+    "val": 14722
+  },
+  {
+    "name": "a5bak",
+    "type": 41472,
+    "val": 35364
+  },
+  {
+    "name": "a6bak",
+    "type": 41472,
+    "val": 35380
+  },
+  {
+    "name": "board",
+    "type": 41472,
+    "val": 14768
+  },
+  {
+    "name": "cloop",
+    "type": 41472,
+    "val": 12864
+  },
+  {
+    "name": "coplp",
+    "type": 41472,
+    "val": 6794
+  },
+  {
+    "name": "curs1",
+    "type": 41472,
+    "val": 6746
+  },
+  {
+    "name": "curs2",
+    "type": 41472,
+    "val": 7058
+  },
+  {
+    "name": "fhbla",
+    "type": 41472,
+    "val": 13466
+  },
+  {
+    "name": "glint",
+    "type": 41472,
+    "val": 14738
+  },
+  {
+    "name": "hbla1",
+    "type": 41472,
+    "val": 13236
+  },
+  {
+    "name": "hble1",
+    "type": 41472,
+    "val": 13268
+  },
+  {
+    "name": "hble2",
+    "type": 41472,
+    "val": 13288
+  },
+  {
+    "name": "hble3",
+    "type": 41472,
+    "val": 13376
+  },
+  {
+    "name": "hblf1",
+    "type": 41472,
+    "val": 13536
+  },
+  {
+    "name": "hblf2",
+    "type": 41472,
+    "val": 13556
+  },
+  {
+    "name": "hblf3",
+    "type": 41472,
+    "val": 13644
+  },
+  {
+    "name": "hibuf",
+    "type": 41472,
+    "val": 46206
+  },
+  {
+    "name": "invis",
+    "type": 41472,
+    "val": 35296
+  },
+  {
+    "name": "l.app",
+    "type": 41472,
+    "val": 12670
+  },
+  {
+    "name": "l.dot",
+    "type": 41472,
+    "val": 12638
+  },
+  {
+    "name": "l.num",
+    "type": 41472,
+    "val": 12552
+  },
+  {
+    "name": "l.que",
+    "type": 41472,
+    "val": 12630
+  },
+  {
+    "name": "l.rts",
+    "type": 41472,
+    "val": 12550
+  },
+  {
+    "name": "level",
+    "type": 41472,
+    "val": 14682
+  },
+  {
+    "name": "lhbla",
+    "type": 41472,
+    "val": 13410
+  },
+  {
+    "name": "lhblf",
+    "type": 41472,
+    "val": 13656
+  },
+  {
+    "name": "loop1",
+    "type": 41472,
+    "val": 5236
+  },
+  {
+    "name": "musix",
+    "type": 41472,
+    "val": 15338
+  },
+  {
+    "name": "objrm",
+    "type": 41472,
+    "val": 15020
+  },
+  {
+    "name": "rotrm",
+    "type": 41472,
+    "val": 14740
+  },
+  {
+    "name": "score",
+    "type": 41472,
+    "val": 14692
+  },
+  {
+    "name": "slide",
+    "type": 41472,
+    "val": 1596
+  },
+  {
+    "name": "spri1",
+    "type": 41472,
+    "val": 14712
+  },
+  {
+    "name": "spri2",
+    "type": 41472,
+    "val": 14716
+  },
+  {
+    "name": "star2",
+    "type": 41472,
+    "val": 8864
+  },
+  {
+    "name": "stars",
+    "type": 41472,
+    "val": 8760
+  },
+  {
+    "name": "sve70",
+    "type": 41472,
+    "val": 15314
+  },
+  {
+    "name": "svevr",
+    "type": 41472,
+    "val": 15331
+  },
+  {
+    "name": "sync1",
+    "type": 41472,
+    "val": 1128
+  },
+  {
+    "name": "sync2",
+    "type": 41472,
+    "val": 566
+  },
+  {
+    "name": "textx",
+    "type": 41472,
+    "val": 35398
+  },
+  {
+    "name": "texty",
+    "type": 41472,
+    "val": 35400
+  },
+  {
+    "name": "a5bak1",
+    "type": 41472,
+    "val": 35368
+  },
+  {
+    "name": "a5bak2",
+    "type": 41472,
+    "val": 35372
+  },
+  {
+    "name": "a5bak4",
+    "type": 41472,
+    "val": 35376
+  },
+  {
+    "name": "animat",
+    "type": 41472,
+    "val": 10280
+  },
+  {
+    "name": "blkout",
+    "type": 41472,
+    "val": 35286
+  },
+  {
+    "name": "clrhbl",
+    "type": 41472,
+    "val": 13716
+  },
+  {
+    "name": "codego",
+    "type": 41472,
+    "val": 344
+  },
+  {
+    "name": "cursor",
+    "type": 41472,
+    "val": 46258
+  },
+  {
+    "name": "decrun",
+    "type": 41472,
+    "val": 14296
+  },
+  {
+    "name": "depack",
+    "type": 41472,
+    "val": 13730
+  },
+  {
+    "name": "dislp1",
+    "type": 41472,
+    "val": 6144
+  },
+  {
+    "name": "dislp2",
+    "type": 41472,
+    "val": 6372
+  },
+  {
+    "name": "disobj",
+    "type": 41472,
+    "val": 5668
+  },
+  {
+    "name": "disoff",
+    "type": 41472,
+    "val": 6370
+  },
+  {
+    "name": "disrts",
+    "type": 41472,
+    "val": 8758
+  },
+  {
+    "name": "ending",
+    "type": 41472,
+    "val": 1624
+  },
+  {
+    "name": "fhbla1",
+    "type": 41472,
+    "val": 13504
+  },
+  {
+    "name": "gempal",
+    "type": 41472,
+    "val": 35110
+  },
+  {
+    "name": "goleft",
+    "type": 41472,
+    "val": 2072
+  },
+  {
+    "name": "ice_00",
+    "type": 41472,
+    "val": 14338
+  },
+  {
+    "name": "ice_01",
+    "type": 41472,
+    "val": 14340
+  },
+  {
+    "name": "ice_02",
+    "type": 41472,
+    "val": 14344
+  },
+  {
+    "name": "ice_03",
+    "type": 41472,
+    "val": 14376
+  },
+  {
+    "name": "ice_04",
+    "type": 41472,
+    "val": 14382
+  },
+  {
+    "name": "ice_05",
+    "type": 41472,
+    "val": 14398
+  },
+  {
+    "name": "ice_06",
+    "type": 41472,
+    "val": 14414
+  },
+  {
+    "name": "ice_07",
+    "type": 41472,
+    "val": 14420
+  },
+  {
+    "name": "ice_08",
+    "type": 41472,
+    "val": 14426
+  },
+  {
+    "name": "ice_09",
+    "type": 41472,
+    "val": 14428
+  },
+  {
+    "name": "ice_0a",
+    "type": 41472,
+    "val": 14438
+  },
+  {
+    "name": "ice_0b",
+    "type": 41472,
+    "val": 14452
+  },
+  {
+    "name": "ice_0c",
+    "type": 41472,
+    "val": 14470
+  },
+  {
+    "name": "ice_0d",
+    "type": 41472,
+    "val": 14476
+  },
+  {
+    "name": "ice_0e",
+    "type": 41472,
+    "val": 14490
+  },
+  {
+    "name": "ice_0f",
+    "type": 41472,
+    "val": 14508
+  },
+  {
+    "name": "ice_10",
+    "type": 41472,
+    "val": 14510
+  },
+  {
+    "name": "ice_11",
+    "type": 41472,
+    "val": 14514
+  },
+  {
+    "name": "ice_12",
+    "type": 41472,
+    "val": 14522
+  },
+  {
+    "name": "ice_13",
+    "type": 41472,
+    "val": 14528
+  },
+  {
+    "name": "ice_14",
+    "type": 41472,
+    "val": 14548
+  },
+  {
+    "name": "ice_15",
+    "type": 41472,
+    "val": 14562
+  },
+  {
+    "name": "ice_16",
+    "type": 41472,
+    "val": 14586
+  },
+  {
+    "name": "ice_17",
+    "type": 41472,
+    "val": 14600
+  },
+  {
+    "name": "ice_18",
+    "type": 41472,
+    "val": 14604
+  },
+  {
+    "name": "ice_19",
+    "type": 41472,
+    "val": 14612
+  },
+  {
+    "name": "ice_1a",
+    "type": 41472,
+    "val": 14642
+  },
+  {
+    "name": "ice_1b",
+    "type": 41472,
+    "val": 14662
+  },
+  {
+    "name": "ice_1c",
+    "type": 41472,
+    "val": 14672
+  },
+  {
+    "name": "isline",
+    "type": 41472,
+    "val": 4896
+  },
+  {
+    "name": "l.plus",
+    "type": 41472,
+    "val": 12614
+  },
+  {
+    "name": "l.semi",
+    "type": 41472,
+    "val": 12582
+  },
+  {
+    "name": "lett.1",
+    "type": 41472,
+    "val": 11648
+  },
+  {
+    "name": "lett.2",
+    "type": 41472,
+    "val": 12372
+  },
+  {
+    "name": "lhbla1",
+    "type": 41472,
+    "val": 13450
+  },
+  {
+    "name": "lhblf1",
+    "type": 41472,
+    "val": 13694
+  },
+  {
+    "name": "logosp",
+    "type": 41216,
+    "val": 32000
+  },
+  {
+    "name": "nomove",
+    "type": 41472,
+    "val": 1458
+  },
+  {
+    "name": "object",
+    "type": 41472,
+    "val": 15036
+  },
+  {
+    "name": "objnum",
+    "type": 41472,
+    "val": 14710
+  },
+  {
+    "name": "oldrez",
+    "type": 41472,
+    "val": 35304
+  },
+  {
+    "name": "palblk",
+    "type": 41472,
+    "val": 35254
+  },
+  {
+    "name": "pausew",
+    "type": 41472,
+    "val": 35396
+  },
+  {
+    "name": "piccol",
+    "type": 41472,
+    "val": 35238
+  },
+  {
+    "name": "piccy1",
+    "type": 41472,
+    "val": 103934
+  },
+  {
+    "name": "piccy2",
+    "type": 41472,
+    "val": 100812
+  },
+  {
+    "name": "piccy3",
+    "type": 41472,
+    "val": 92178
+  },
+  {
+    "name": "picnum",
+    "type": 41472,
+    "val": 14724
+  },
+  {
+    "name": "press1",
+    "type": 41472,
+    "val": 35288
+  },
+  {
+    "name": "press2",
+    "type": 41472,
+    "val": 35290
+  },
+  {
+    "name": "qwikky",
+    "type": 41472,
+    "val": 6142
+  },
+  {
+    "name": "savesp",
+    "type": 41472,
+    "val": 15332
+  },
+  {
+    "name": "scoreb",
+    "type": 41472,
+    "val": 14696
+  },
+  {
+    "name": "scrgen",
+    "type": 41472,
+    "val": 492
+  },
+  {
+    "name": "setlev",
+    "type": 41472,
+    "val": 5426
+  },
+  {
+    "name": "shift1",
+    "type": 41472,
+    "val": 12750
+  },
+  {
+    "name": "shifty",
+    "type": 41472,
+    "val": 12752
+  },
+  {
+    "name": "smfont",
+    "type": 41472,
+    "val": 87026
+  },
+  {
+    "name": "star.1",
+    "type": 41472,
+    "val": 10136
+  },
+  {
+    "name": "star.2",
+    "type": 41472,
+    "val": 10170
+  },
+  {
+    "name": "star.3",
+    "type": 41472,
+    "val": 10274
+  },
+  {
+    "name": "stepal",
+    "type": 41472,
+    "val": 35142
+  },
+  {
+    "name": "sve118",
+    "type": 41472,
+    "val": 15318
+  },
+  {
+    "name": "sve120",
+    "type": 41472,
+    "val": 15322
+  },
+  {
+    "name": "tblrst",
+    "type": 41472,
+    "val": 15164
+  },
+  {
+    "name": "tetcnt",
+    "type": 41472,
+    "val": 14688
+  },
+  {
+    "name": "urdead",
+    "type": 41472,
+    "val": 14736
+  },
+  {
+    "name": "xspdat",
+    "type": 41472,
+    "val": 35402
+  },
+  {
+    "name": "yspdat",
+    "type": 41472,
+    "val": 36208
+  },
+  {
+    "name": "address",
+    "type": 41472,
+    "val": 35350
+  },
+  {
+    "name": "animdir",
+    "type": 41472,
+    "val": 35390
+  },
+  {
+    "name": "animnum",
+    "type": 41472,
+    "val": 35392
+  },
+  {
+    "name": "autorep",
+    "type": 41472,
+    "val": 1556
+  },
+  {
+    "name": "counter",
+    "type": 41472,
+    "val": 35354
+  },
+  {
+    "name": "currlet",
+    "type": 41472,
+    "val": 35338
+  },
+  {
+    "name": "ending2",
+    "type": 41472,
+    "val": 1724
+  },
+  {
+    "name": "flasher",
+    "type": 41472,
+    "val": 35362
+  },
+  {
+    "name": "gopause",
+    "type": 41472,
+    "val": 1786
+  },
+  {
+    "name": "goright",
+    "type": 41472,
+    "val": 1996
+  },
+  {
+    "name": "gotatet",
+    "type": 41472,
+    "val": 14690
+  },
+  {
+    "name": "hiscore",
+    "type": 41472,
+    "val": 14706
+  },
+  {
+    "name": "ice2_00",
+    "type": 41472,
+    "val": 13772
+  },
+  {
+    "name": "ice2_01",
+    "type": 41472,
+    "val": 13796
+  },
+  {
+    "name": "ice2_02",
+    "type": 41472,
+    "val": 13798
+  },
+  {
+    "name": "ice2_03",
+    "type": 41472,
+    "val": 13802
+  },
+  {
+    "name": "ice2_04",
+    "type": 41472,
+    "val": 13834
+  },
+  {
+    "name": "ice2_05",
+    "type": 41472,
+    "val": 13840
+  },
+  {
+    "name": "ice2_06",
+    "type": 41472,
+    "val": 13860
+  },
+  {
+    "name": "ice2_07",
+    "type": 41472,
+    "val": 13866
+  },
+  {
+    "name": "ice2_08",
+    "type": 41472,
+    "val": 13876
+  },
+  {
+    "name": "ice2_09",
+    "type": 41472,
+    "val": 13892
+  },
+  {
+    "name": "ice2_0a",
+    "type": 41472,
+    "val": 13908
+  },
+  {
+    "name": "ice2_0b",
+    "type": 41472,
+    "val": 13914
+  },
+  {
+    "name": "ice2_0c",
+    "type": 41472,
+    "val": 13920
+  },
+  {
+    "name": "ice2_0d",
+    "type": 41472,
+    "val": 13922
+  },
+  {
+    "name": "ice2_0e",
+    "type": 41472,
+    "val": 13932
+  },
+  {
+    "name": "ice2_0f",
+    "type": 41472,
+    "val": 13946
+  },
+  {
+    "name": "ice2_10",
+    "type": 41472,
+    "val": 13964
+  },
+  {
+    "name": "ice2_11",
+    "type": 41472,
+    "val": 13970
+  },
+  {
+    "name": "ice2_12",
+    "type": 41472,
+    "val": 13984
+  },
+  {
+    "name": "ice2_13",
+    "type": 41472,
+    "val": 14002
+  },
+  {
+    "name": "ice2_14",
+    "type": 41472,
+    "val": 14004
+  },
+  {
+    "name": "ice2_15",
+    "type": 41472,
+    "val": 14008
+  },
+  {
+    "name": "ice2_16",
+    "type": 41472,
+    "val": 14016
+  },
+  {
+    "name": "ice2_17",
+    "type": 41472,
+    "val": 14022
+  },
+  {
+    "name": "ice2_18",
+    "type": 41472,
+    "val": 14042
+  },
+  {
+    "name": "ice2_19",
+    "type": 41472,
+    "val": 14056
+  },
+  {
+    "name": "ice2_1a",
+    "type": 41472,
+    "val": 14080
+  },
+  {
+    "name": "ice2_1b",
+    "type": 41472,
+    "val": 14094
+  },
+  {
+    "name": "ice2_1c",
+    "type": 41472,
+    "val": 14098
+  },
+  {
+    "name": "ice2_1d",
+    "type": 41472,
+    "val": 14106
+  },
+  {
+    "name": "ice2_1e",
+    "type": 41472,
+    "val": 14136
+  },
+  {
+    "name": "ice2_1f",
+    "type": 41472,
+    "val": 14156
+  },
+  {
+    "name": "ice2_20",
+    "type": 41472,
+    "val": 14166
+  },
+  {
+    "name": "ice2_21",
+    "type": 41472,
+    "val": 14176
+  },
+  {
+    "name": "l.cbrak",
+    "type": 41472,
+    "val": 12662
+  },
+  {
+    "name": "l.colon",
+    "type": 41472,
+    "val": 12574
+  },
+  {
+    "name": "l.comma",
+    "type": 41472,
+    "val": 12646
+  },
+  {
+    "name": "l.minus",
+    "type": 41472,
+    "val": 12598
+  },
+  {
+    "name": "l.obrak",
+    "type": 41472,
+    "val": 12654
+  },
+  {
+    "name": "l.quote",
+    "type": 41472,
+    "val": 12590
+  },
+  {
+    "name": "l.space",
+    "type": 41472,
+    "val": 12606
+  },
+  {
+    "name": "lettpos",
+    "type": 41472,
+    "val": 35342
+  },
+  {
+    "name": "levelok",
+    "type": 41472,
+    "val": 14684
+  },
+  {
+    "name": "pauseon",
+    "type": 41472,
+    "val": 35394
+  },
+  {
+    "name": "picwait",
+    "type": 41472,
+    "val": 14726
+  },
+  {
+    "name": "setmode",
+    "type": 41472,
+    "val": 16
+  },
+  {
+    "name": "sveiera",
+    "type": 41472,
+    "val": 15328
+  },
+  {
+    "name": "sveierb",
+    "type": 41472,
+    "val": 15326
+  },
+  {
+    "name": "sveimra",
+    "type": 41472,
+    "val": 15329
+  },
+  {
+    "name": "svetbcr",
+    "type": 41472,
+    "val": 15330
+  },
+  {
+    "name": "svetbdr",
+    "type": 41472,
+    "val": 15327
+  },
+  {
+    "name": "tblrst2",
+    "type": 41472,
+    "val": 15262
+  },
+  {
+    "name": "texscrl",
+    "type": 41472,
+    "val": 35360
+  },
+  {
+    "name": "textdis",
+    "type": 41472,
+    "val": 6600
+  },
+  {
+    "name": "textpos",
+    "type": 41472,
+    "val": 35344
+  },
+  {
+    "name": "vbldone",
+    "type": 41472,
+    "val": 15336
+  },
+  {
+    "name": "visscrn",
+    "type": 41472,
+    "val": 35292
+  },
+  {
+    "name": "w.cont2",
+    "type": 41472,
+    "val": 12846
+  },
+  {
+    "name": "animcurr",
+    "type": 41472,
+    "val": 35384
+  },
+  {
+    "name": "animwait",
+    "type": 41472,
+    "val": 35388
+  },
+  {
+    "name": "bytebend",
+    "type": 41472,
+    "val": 12826
+  },
+  {
+    "name": "counter2",
+    "type": 41472,
+    "val": 35356
+  },
+  {
+    "name": "counter3",
+    "type": 41472,
+    "val": 35358
+  },
+  {
+    "name": "cursbuff",
+    "type": 41216,
+    "val": 125000
+  },
+  {
+    "name": "cursrout",
+    "type": 41472,
+    "val": 8098
+  },
+  {
+    "name": "dataline",
+    "type": 41472,
+    "val": 37414
+  },
+  {
+    "name": "decrunch",
+    "type": 41472,
+    "val": 13730
+  },
+  {
+    "name": "disscore",
+    "type": 41472,
+    "val": 5128
+  },
+  {
+    "name": "gorotate",
+    "type": 41472,
+    "val": 1834
+  },
+  {
+    "name": "introtex",
+    "type": 41472,
+    "val": 45904
+  },
+  {
+    "name": "linedone",
+    "type": 41472,
+    "val": 4838
+  },
+  {
+    "name": "newframe",
+    "type": 41472,
+    "val": 10312
+  },
+  {
+    "name": "noborder",
+    "type": 41472,
+    "val": 13252
+  },
+  {
+    "name": "preshift",
+    "type": 41472,
+    "val": 12678
+  },
+  {
+    "name": "scrlbuff",
+    "type": 41216,
+    "val": 114120
+  },
+  {
+    "name": "scroller",
+    "type": 41472,
+    "val": 10434
+  },
+  {
+    "name": "starbuff",
+    "type": 41216,
+    "val": 119880
+  },
+  {
+    "name": "swapscrn",
+    "type": 41472,
+    "val": 12980
+  },
+  {
+    "name": "tempbuff",
+    "type": 41216,
+    "val": 117320
+  },
+  {
+    "name": "charcount",
+    "type": 41544,
+    "val": 35348
+  },
+  {
+    "name": "currshape",
+    "type": 41544,
+    "val": 14732
+  },
+  {
+    "name": "fixobject",
+    "type": 41544,
+    "val": 2148
+  },
+  {
+    "name": "gamelevel",
+    "type": 41544,
+    "val": 5382
+  },
+  {
+    "name": "nextshape",
+    "type": 41544,
+    "val": 14728
+  },
+  {
+    "name": "noborder1",
+    "type": 41544,
+    "val": 13520
+  },
+  {
+    "name": "supermode",
+    "type": 41544,
+    "val": 58
+  },
+  {
+    "name": "movebuffer",
+    "type": 41288,
+    "val": 113920
+  },
+  {
+    "name": "nextletter",
+    "type": 41544,
+    "val": 12338
+  },
+  {
+    "name": "screenbase",
+    "type": 41544,
+    "val": 35300
+  },
+  {
+    "name": "shiftbuffer",
+    "type": 41544,
+    "val": 35306
+  },
+  {
+    "name": "speciallett",
+    "type": 41544,
+    "val": 12410
+  },
+  {
+    "name": "getscreenbase",
+    "type": 41544,
+    "val": 2
+  }
+]
