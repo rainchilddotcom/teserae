@@ -9,7 +9,7 @@ export interface Bus {
   write16(addr: number, value: number): void;
 }
 
-export interface Hooks {
+interface Hooks {
   /** Return true if the host handled the trap itself (no exception is taken). */
   trap?(n: number): boolean;
   /** Return true if the host handled a $Axxx opcode. */
@@ -40,7 +40,6 @@ export class Cpu68000 {
   stopped = false;
   /** Address of the instruction being executed. */
   opPc = 0;
-  instructions = 0;
 
   private kind = 0;
   private loc = 0;
@@ -281,7 +280,6 @@ export class Cpu68000 {
 
   step() {
     if (this.stopped) return;
-    this.instructions++;
     this.opPc = this.pc;
     const op = this.fetch16();
     switch (op >> 12) {

@@ -11,10 +11,10 @@ import { GROUP, LINE, at, drawChar, drawShape, getByte, newScreen, setByte } fro
 import type { Screen } from './screen.ts';
 import { Title } from './title.ts';
 
-/** Keyboard codes. A released key is its code + 0x80. */
+/** The ST's key codes. A released key is its code + 0x80. Help is the key that leaves the game. */
 export const KEY = { left: 0x4b, right: 0x4d, down: 0x50, up: 0x48, space: 0x39, pause: 0x19, help: 0x62 } as const;
 
-export type Mode = 'title' | 'game' | 'exited';
+type Mode = 'title' | 'game' | 'exited';
 
 const REPEAT_FRAMES = 10, PAUSE_WAIT = 50, FLASH_FRAMES = 25;
 const LEVEL_POINTS = 1000, TOP_LEVEL = 6, FOUR_LINE_BONUS = 80;
@@ -34,6 +34,8 @@ function extent(piece: Uint8Array) {
 const SECOND_L = 7;
 
 const NEXT_AT = at(240, 48), SCORE_AT = at(224, 111), LEVEL_AT = at(32, 73);
+/** Where each piece appears, from the top left of its 4 by 4 box. */
+const START_COLUMN = 5;
 /** The piece box is 12 cells right of and 2 rows below its board position. */
 const BOX_X = 12, BOX_Y = 2;
 
@@ -54,7 +56,7 @@ export class Game {
   highScore = 0;
   mask = 0x1f;
   counter = 0;
-  x = 5;
+  x = START_COLUMN;
   y = 0;
   readonly piece = new Uint8Array(16);
   next = 0;
@@ -69,7 +71,7 @@ export class Game {
   private pauseWait = 0;
   private lastKey = 0;
   private dropped = false;
-  /** For toggle F11: the edge that the next turn should line up with. */
+  /** With `offWalls`: the edge that the next turn should line up with. */
   private anchor: { side: 'left' | 'right'; column: number } | undefined;
   private repeat = REPEAT_FRAMES;
   /** Where the piece was last drawn, and the time before that. */
@@ -148,7 +150,7 @@ export class Game {
     this.levelPoints = 0;
     this.drawScore();
     this.dead = false;
-    this.x = 5;
+    this.x = START_COLUMN;
     this.y = 0;
     this.board.clear();
   }
@@ -188,6 +190,8 @@ export class Game {
 
   private control(key: number) {
     if (key === KEY.down && !this.dropped) {
+      // At the top speeds this goes below zero and wraps, as in the original. It does no
+      // harm: the next count comes to 0 all the same, so the piece falls a row every frame.
       this.counter = (this.mask - 4) & 0xffff;
       this.dropped = true;
     }
@@ -238,7 +242,7 @@ export class Game {
 
   /** [fixobject] Returns false if this ends the game. */
   private land(): boolean {
-    if (this.y === 0) {
+    if (this.y === 0) { // as in the original, the last piece never joins the board
       this.dead = true;
       if (this.score > this.highScore) this.highScore = this.score;
       return false;
@@ -255,13 +259,14 @@ export class Game {
       }
     }
     this.linesNow = 0;
-    for (let i = 0; i < 4; i++) this.clearLine();
+    for (let i = 0; i < 4; i++) this.clearLine(); // each call clears one row at most
     if (this.linesNow === 4) {
       this.borderPalette[1] = 0x777;
       this.flash = FLASH_FRAMES;
       this.addPoints(FOUR_LINE_BONUS);
     }
     this.drawScore();
+    this.checkLevel();
     const upcoming = this.next;
     this.next = this.pickShape();
     for (const s of [this.invis, this.visscrn]) {
@@ -269,7 +274,7 @@ export class Game {
     }
     this.drawNext();
     this.y = 0;
-    this.x = 5;
+    this.x = START_COLUMN;
     this.setPiece(upcoming);
     return true;
   }
@@ -296,6 +301,14 @@ export class Game {
 
   private addPoints(points: number) { this.score += points; this.levelPoints += points; }
 
+  /** [gamelevel] Points over the target are lost, as in the original. */
+  private checkLevel() {
+    if (this.levelPoints < LEVEL_POINTS) return;
+    this.levelPoints = 0;
+    if (this.level < TOP_LEVEL) this.level++;
+    this.setSpeed();
+  }
+
   /** [setlev] Level 1 is missing, so a new game keeps the last game's speed. */
   private setSpeed() {
     this.mask = SPEEDS[this.level] ?? this.mask;
@@ -320,16 +333,11 @@ export class Game {
     drawShape(this.invis, this.piece, 0, x, y);
   }
 
-  /** [disscore, gamelevel] */
+  /** [disscore] */
   private drawScore() {
     const text = String(this.score).padStart(5).slice(-5);
     for (const s of [this.invis, this.visscrn]) {
       for (let i = 0; i < 5; i++) drawChar(s, this.assets.smallFont, text.charCodeAt(i), SCORE_AT + i * GROUP);
-    }
-    if (this.levelPoints >= LEVEL_POINTS) {
-      this.levelPoints = 0;
-      if (this.level < TOP_LEVEL) this.level++;
-      this.setSpeed();
     }
   }
 }

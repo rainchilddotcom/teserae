@@ -1,15 +1,21 @@
 // The desktop's four menus. This file says what is in them; desktop.ts shows them.
 
+import { textWidth } from './paint.ts';
+
 /** Pages that open in a new tab. The game itself never goes online. */
-export const LINKS = { site: 'https://www.rainchild.com', source: 'https://github.com/rainchilddotcom/teserae', atarimania: 'https://www.atarimania.com/games/atari-st-games-teserae-31175' };
+export const LINKS = {
+  site: 'https://www.rainchild.com',
+  source: 'https://github.com/rainchilddotcom/teserae',
+  atarimania: 'https://www.atarimania.com/games/atari-st-games-teserae-31175',
+};
 
 /** What the desktop can ask for. The machine carries them out. */
 export type Action = 'boot' | 'panel' | 'blog' | 'hidden' | 'crt' | 'modern' | '1992' | keyof typeof LINKS | undefined;
 /** Handled by the desktop itself. */
 export type AboutBox = 'about' | 'rainchild';
 
-export interface Entry { label: string; does?: Action | AboutBox }
-export interface Menu { title: string; x: number; entries: Entry[] }
+interface Entry { label: string; does?: Action | AboutBox }
+interface Menu { title: string; x: number; entries: Entry[] }
 
 /** An entry that does nothing is a dividing line. */
 const LINE: Entry = { label: '' };
@@ -24,11 +30,11 @@ export const MENUS: Menu[] = [
 
 export const ENTRY_HEIGHT = 11;
 export function menuBox(m: Menu) {
-  const longest = Math.max(...m.entries.map((e) => e.label.length));
-  return { x: m.x - 4, y: 10, w: longest * 8 + 24, h: m.entries.length * ENTRY_HEIGHT + 3 };
+  const longest = Math.max(...m.entries.map((e) => textWidth(e.label)));
+  return { x: m.x - 4, y: 10, w: longest + 24, h: m.entries.length * ENTRY_HEIGHT + 3 };
 }
 /** Which menu title is at this point of the menu bar, if any. */
-export const titleAt = (x: number, y: number) => (y < 11 ? MENUS.findIndex((m) => x >= m.x - 4 && x < m.x + m.title.length * 8 + 4) : -1);
+export const titleAt = (x: number, y: number) => (y < 11 ? MENUS.findIndex((m) => x >= m.x - 4 && x < m.x + textWidth(m.title) + 4) : -1);
 /** Which entry of a menu is at this point, or -1. */
 export function entryAt(m: Menu, x: number, y: number): number {
   const b = menuBox(m), i = Math.floor((y - b.y - 1) / ENTRY_HEIGHT);

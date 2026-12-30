@@ -11,7 +11,7 @@ function framesPerRow(o: Oracle) {
 }
 function levelUp(o: Oracle) { const l = o.get('level'); while (o.get('level') === l) { o.poke('levelok', 1000); o.frame(); } }
 
-test('levels 1 and 2 share a speed, and the speed survives into the next game (F1)', () => {
+test('levels 1 and 2 share a speed, and the speed survives into the next game', () => {
   const o = game();
   assert.equal(framesPerRow(o), 32);
   levelUp(o); assert.equal(framesPerRow(o), 32);

@@ -4,7 +4,7 @@
 import { Cpu68000 } from './cpu68000.ts';
 import type { Bus } from './cpu68000.ts';
 
-export const RAM_SIZE = 0x100000; // 1 MB
+const RAM_SIZE = 0x100000; // 1 MB
 const BASE_PAGE = 0x10000;
 /** Where a loaded program's text segment starts. */
 export const TEXT = BASE_PAGE + 0x100;

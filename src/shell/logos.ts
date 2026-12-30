@@ -1,6 +1,7 @@
 // The original's own lettering, for the page and the desktop. The outlined
 // letters always mean the game; the scroll text's letters are for messages.
 import type { Assets } from '../core/assets.ts';
+import { pixelAt } from '../core/screen.ts';
 import { rgba } from '../video/picture.ts';
 
 /** A picture where 0 is see-through. */
@@ -17,9 +18,7 @@ const MARBLE = { x: 1, y: 1, w: 319, h: 65 };
 export function marble({ title, titlePalette }: Assets, lit = 0): Art {
   const { x, y, w, h } = MARBLE, pixels = new Uint32Array(w * h);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const from = (y + j) * 80 + ((x + i) >> 4) * 4, bit = 15 - ((x + i) & 15);
-    let c = 0;
-    for (let p = 0; p < 4; p++) c |= ((title[from + p] >> bit) & 1) << p;
+    const c = pixelAt(title, x + i, y + j);
     if (c) pixels[j * w + i] = rgba(c === lit ? 0xfff : titlePalette[c]);
   }
   return { w, h, pixels };

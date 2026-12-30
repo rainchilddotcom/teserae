@@ -7,6 +7,8 @@ const CODES: Record<string, number> = {
 };
 const MOVES = new Set<number>([KEY.left, KEY.right, KEY.down]), ROTATES = new Set<number>([KEY.space, KEY.up]);
 export const stKey = (code: string): number | undefined => CODES[code];
+/** There are two Enter keys, and they always do the same. */
+export const isEnter = (code: string) => code === 'Enter' || code === 'NumpadEnter';
 /** Stands for every key the game has no use for. This one is Q. */
 const OTHER = 0x10;
 
@@ -29,7 +31,7 @@ export class Keyboard {
   /** Rotations asked for while a direction is held: see `carryOn` below. */
   turns = 0;
   /**
-   * With `carryOn` (toggle F4), rotating does not hide a held direction. With
+   * With `carryOn` (the setting `rotateWhileMoving`), rotating does not hide a held direction. With
    * `anyKey`, even a key the game has no use for hides it, as on the ST.
    */
   down(code: string, carryOn = false, anyKey = false) {

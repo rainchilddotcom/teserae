@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { KEY, Pair, up } from './compare.ts';
-
-function dice(seed: number) { let r = seed; return (n: number) => { r = (Math.imul(r, 1103515245) + 12345) >>> 0; return (r >>> 16) % n; }; }
+import { KEY, Pair, dice, up } from './compare.ts';
 
 test('play: line clears of every size and height, on untidy wells', () => {
   const seen = new Set<number>();

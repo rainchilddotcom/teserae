@@ -14,6 +14,11 @@ const FONT = (
   '00uhugg 00djf11 00mpggg 00fge1u 88s8896 00hhhjd 00hhha4 00hhlla 00ha4ah 00hhf1e 00v248v 2448442 4444444 8442448 08l2000 698s88v'
 ).split(' ');
 const POUND = 95;
+/** Every character is this wide, with its gap. */
+const LETTER = 8;
+export const textWidth = (s: string) => s.length * LETTER;
+/** Where something this wide starts, to be in the middle of a box. */
+export const centre = (width: number, box: { x: number; w: number }) => box.x + ((box.w - width) >> 1);
 
 export class Paint {
   readonly out: Uint32Array;
@@ -32,21 +37,21 @@ export class Paint {
     this.rect(x, y, w, h, BLACK);
     this.rect(x + 1, y + 1, w - 2, h - 2, inside);
   }
-  text(s: string, x: number, y: number, colour = BLACK) { this.letters(s, x, y, 1, () => colour); }
-  /** Lettering at any size, with a colour for each line of pixels. */
-  letters(s: string, x: number, y: number, size: number, colour: (line: number) => number) {
+  text(s: string, x: number, y: number, colour = BLACK) {
     for (const ch of s) {
       const glyph = FONT[ch === '£' ? POUND : ch.charCodeAt(0) - 32] ?? FONT[31];
       const drop = 'gpqy'.includes(ch) ? 1 : 0; // tails hang below the line
       for (let r = 0; r < 7; r++) {
         const row = parseInt(glyph[r], 32);
         const bold = (row << 1) | row; // two pixels thick, as on the ST
-        for (let b = 0; b < 6; b++) {
-          if ((bold >> (5 - b)) & 1) for (let l = 0; l < size; l++) this.rect(x + (1 + b) * size, y + (r + drop) * size + l, size, 1, colour(r * size + l));
-        }
+        for (let b = 0; b < 6; b++) if ((bold >> (5 - b)) & 1) this.rect(x + 1 + b, y + r + drop, 1, 1, colour);
       }
-      x += 8 * size;
+      x += LETTER;
     }
+  }
+  /** Text in the middle of a box, `down` pixels from its top. */
+  centred(s: string, box: { x: number; y: number; w: number }, down: number, colour = BLACK) {
+    this.text(s, centre(textWidth(s), box), box.y + down, colour);
   }
   /** An ST window: a close box, and a title on a striped bar. */
   window(b: { x: number; y: number; w: number; h: number }, title: string) {
@@ -55,7 +60,7 @@ export class Paint {
     this.rect(b.x, b.y + 12, b.w, 1, BLACK);
     this.rect(b.x + 12, b.y, 1, 12, BLACK);
     this.sprite(['#...#', '.#.#.', '..#..', '.#.#.', '#...#'], b.x + 4, b.y + 4, { '#': BLACK });
-    const w = title.length * 8 + 8, x = b.x + ((b.w - w) >> 1);
+    const w = textWidth(title) + 8, x = centre(w, b);
     this.rect(x, b.y + 1, w, 11, WHITE);
     this.text(title, x + 4, b.y + 3);
   }

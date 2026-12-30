@@ -8,7 +8,7 @@ import type { Screen } from './screen.ts';
 const X_FRAMES = 189, Y_FRAMES = 230, WAVE_FRAMES = 1732;
 const PATTERN_FRAMES = 2000;
 
-/** Animated, drifting wallpaper on plane 2, lines 0-191. */
+/** Animated, drifting wallpaper on plane 2, lines 0-191. [stars] */
 export class Wallpaper {
   pattern = 0;
   patternFrames = 0;
@@ -32,6 +32,7 @@ export class Wallpaper {
       this.patternFrames = 0;
       this.pattern = (this.pattern + 1) & 7;
     }
+    // As in the original, a new pattern's colour arrives a frame before the pattern itself.
     palette[4] = a.wallpaperColours[this.pattern];
     if (this.wait === 0) this.animate();
     this.wait = (this.wait + 1) & 7;
@@ -49,6 +50,7 @@ export class Wallpaper {
       }
     }
   }
+  /** [animat, newframe] */
   private animate() {
     let n = this.step + this.direction;
     if (n === 7) {
@@ -74,7 +76,7 @@ const SCROLL_TOP = 205, LAST_GROUP = 304;
 
 /**
  * Scrolling text on planes 1-3. Nothing is ever shifted by single pixels: each
- * screen moves 16 at a time, and the two screens are 8 apart.
+ * screen moves 16 at a time, and the two screens are 8 apart. [scroller, lett.1]
  */
 export class Scroller {
   private textAt = 0;
@@ -94,6 +96,7 @@ export class Scroller {
     if (slow) this.redraws = true;
     if (this.redraws) { this.redraw(s, slow); return; }
     const column = this.nextColumn();
+    // The original moves one line more than it writes. The extra one is always empty.
     for (let y = SCROLL_TOP; y < SCROLL_TOP + 33; y++) {
       for (let w = at(0, y), end = w + 19 * GROUP; w < end; w += GROUP) {
         s[w + 1] = s[w + 1 + GROUP];
@@ -143,7 +146,7 @@ export class Scroller {
   }
 }
 
-/** The wobbling logo on plane 0, lines 201-232. */
+/** The wobbling logo on plane 0, lines 201-232. [bytebend] */
 export class Logo {
   private waveAt = 0;
   private readonly assets: Assets;

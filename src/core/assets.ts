@@ -1,5 +1,5 @@
 // The original's data, already unpacked into plain arrays. Loading is left to
-// the caller (Node tests now, the embedded browser build later).
+// the caller: files in the tests, and data inside the page in the browser.
 
 export interface Assets {
   /** 320x200 pictures as ST words: 4 planes per 16 pixels, 80 words a line. */

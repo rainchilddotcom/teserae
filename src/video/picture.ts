@@ -16,8 +16,8 @@ export const BAR = list('001 002 003 004 005 006 007 006 005 004 003 002 001');
 const TEXT = list('216 316 416 517 617 716 715 714 713 712 722 731 741 731 721 722 723 724');
 
 function blockColour(y: number): number {
-  if (y === 0) return 0xaaa;
-  if (y === 1 || y >= 180) return 0;
+  if (y === 0) return 0xaaa; // before the first interrupt, so still the palette's own colour
+  if (y === 1 || y >= 180) return 0; // the original's table of colours begins and ends with black
   return y < 48 ? 0x700 : BLOCKS[Math.floor((y - 48) / 6)];
 }
 const everyTwo = (colours: number[], y: number, before: number, after: number) =>

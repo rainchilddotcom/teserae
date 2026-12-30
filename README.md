@@ -74,7 +74,7 @@ These are the original program's own output, captured by the interpreter:
 | `src/article/` | The story of the game, which is also the boss key's blog post. Its code listings are filled in by the build |
 | `src/shell/` | The desktop, booting, keyboard, timing, sound output and page |
 | `src/notes/` | The handwriting on the sticky notes, and the font it was drawn from |
-| `src/index.html` | The page that the build fills in |
+| `src/index.html`, `src/page.css` | The page that the build fills in, and its styles |
 | `src/offline.js` | Keeps the web copy working without a connection |
 | `tests/` | Tests, including the side-by-side comparison |
 | `tools/oracle/` | The interpreter. `cpu68000.ts` is reusable elsewhere |

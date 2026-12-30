@@ -2,18 +2,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { DIALOG_COLUMNS, RAINCHILD, scrollerText, wrap } from '../src/shell/desktop.ts';
-import { Machine } from '../src/shell/machine.ts';
+import type { Machine } from '../src/shell/machine.ts';
 import { ENTRY_HEIGHT, LINKS, MENUS, menuBox } from '../src/shell/menus.ts';
 import type { Settings } from '../src/shell/settings.ts';
 import { CHOICES, Memory, as1992, defaults } from '../src/shell/settings.ts';
-import { loadAssets } from '../tools/assets.mts';
+import { Store, assets, newMachine } from './helpers.ts';
 
-const README = readFileSync(new URL('../original/Read_me.txt', import.meta.url), 'latin1');
-const assets = loadAssets();
+/** A machine, and a way to come back later with the same storage. */
 function desk() {
-  const items = new Map<string, string>();
-  const store = { getItem: (k: string) => items.get(k) ?? null, setItem: (k: string, v: string) => { items.set(k, v); } };
-  const visit = () => new Machine(assets, README, () => 1, new Memory(store));
+  const store = new Store(), visit = () => newMachine(new Memory(store));
   return { m: visit(), visit };
 }
 /** Open a menu and click one of its entries, as the page does: move, then click. */
@@ -143,22 +140,22 @@ test('menus: slide between them, skip the dividing line, use the keyboard, and c
 
 test('the marble logos glint like the title screen, and never during play', () => {
   const { m } = desk();
-  const lights = (frames: number) => { const seen: number[] = []; for (let i = 0; i < frames; i++) { m.frame(); seen.push(m.light); } return seen; };
+  const lights = (frames: number) => { const seen: number[] = []; for (let i = 0; i < frames; i++) { m.frame(); seen.push(m.litColour); } return seen; };
   const glint = [10, 11, 12, 13, 14, 15].flatMap((c) => [c, c, c]);
   const settle = lights(800).filter((c) => c);
   assert.ok(settle.length >= 18);
-  while (m.light) m.frame();
+  while (m.litColour) m.frame();
   assert.deepEqual(lights(750).filter((c) => c), glint, 'once every 15 seconds');
   pick(m, 'Desk', 'About Teserae...');
   const before = m.pixels.slice();
   let changed = 0;
-  for (let i = 0; i < 60; i++) { m.frame(); if (m.light && m.pixels.some((p, j) => p !== before[j])) changed++; }
+  for (let i = 0; i < 60; i++) { m.frame(); if (m.litColour && m.pixels.some((p, j) => p !== before[j])) changed++; }
   assert.equal(changed, 15, 'and in the box, soon after it opens (colour 10 is not in the lettering)');
-  m.shine();
+  m.startGlint();
   assert.deepEqual(lights(30).filter((c) => c), glint);
   m.still = true;
   assert.ok(lights(1600).every((c) => !c), 'with less movement, not by itself');
-  m.shine();
+  m.startGlint();
   assert.deepEqual(lights(1600).filter((c) => c), glint, 'but once when asked');
   m.still = false;
 
@@ -168,7 +165,7 @@ test('the marble logos glint like the title screen, and never during play', () =
   assert.deepEqual(lights(1500).filter((c) => c).slice(0, 18), glint, 'along with the title screen');
   m.keyDown('Space', false);
   while (m.where !== 'game') m.frame();
-  m.shine();
+  m.startGlint();
   assert.ok(lights(1600).every((c) => !c));
 });
 
@@ -189,4 +186,27 @@ test('the About Rainchild box shows the version, clear of the OK button', () => 
   const changed = [...none.keys()].filter((i) => none[i] !== long[i]).map((i) => i % 320);
   assert.ok(changed.length > 100);
   assert.ok(Math.max(...changed) < 135, 'the button starts at 135');
+});
+
+test('the About box shows the saved high score, and says so when there is none', () => {
+  const store = new Store(), m = newMachine(new Memory(store));
+  const shown = () => { m.frame(); return m.desktop.highScore; };
+  m.click(20, 5);
+  m.click(20, 14);
+  assert.equal(m.desktop.view, 'about');
+  assert.equal(shown(), 0);
+  const none = m.pixels.slice();
+  m.memory.offerScore(4321);
+  assert.equal(shown(), 4321);
+  assert.notDeepEqual(m.pixels, none);
+  m.memory.toggle('saveHighScore');
+  assert.equal(shown(), undefined);
+  m.click(160, 170);
+  assert.equal(m.desktop.view, 'files', 'OK closes it');
+});
+
+test('the links for keyboards and screen readers are the same ones as in the About boxes', () => {
+  const page = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
+  const links = [...page.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(links.sort(), Object.values(LINKS).sort());
 });

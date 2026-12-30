@@ -10,7 +10,7 @@ import { GLINT, GLINT_EVERY, LIGHTS, fiery, halved, litAt, marble } from './logo
 import type { Art } from './logos.ts';
 import { LINKS } from './menus.ts';
 import type { Action } from './menus.ts';
-import { Keyboard, stKey } from './keys.ts';
+import { Keyboard, isEnter, stKey } from './keys.ts';
 import { BLACK, Paint, WHITE } from './paint.ts';
 import { Panel } from './panel.ts';
 import type { PanelAction } from './panel.ts';
@@ -22,7 +22,7 @@ const BEE_FRAMES = 30, BOOT_BLACK = 25;
 const SCENE_BLACK = 25;
 
 /** A glint that was asked for starts within half a second. */
-const ASKED = GLINT + 25;
+const GLINT_SOON = GLINT + 25;
 
 export class Machine {
   readonly pixels = new Uint32Array(WIDTH * HEIGHT);
@@ -40,27 +40,35 @@ export class Machine {
   /** A web address to open, for the page to take. */
   link: string | undefined;
   /** The colour lit by the glint on the marble logos outside the game: 0 for none. */
-  light = 0;
+  litColour = 0;
   /** For people who have asked for less movement: glint only when they point at the heading or open the box. */
   still = false;
-  private glint = 50; // the first is a second after the page appears
-  private readonly glinting: Map<number, Art>;
-  private opened = false;
+  /** Set once the game has been started, or the note that says how is put away. Each visit begins afresh. */
+  started = false;
+  /** The score of a game that has just ended, if it beat them all. */
+  record: number | undefined;
+  /** Frames until the next glint is over. */
+  private glintTimer = 50; // the first is a second after the page appears
+  /** The About box's logo, for each step of its glint. */
+  private readonly glintingTitles: Map<number, Art>;
+  private aboutWasOpen = false;
   private booting = 0;
   private black = 0;
   private readonly picture = new Picture();
   private readonly assets: Assets;
   private readonly newSeed: () => number;
-  private offered = 0;
+  /** The last score sent to be saved, so that it is not sent on every frame. */
+  private lastOffered = 0;
   private readonly options: Options = { ...ORIGINAL };
+  /** What was on the screen when the Control Panel opened. */
   private readonly behind = new Uint32Array(WIDTH * HEIGHT);
 
   constructor(assets: Assets, readme: string, newSeed: () => number, memory = new Memory()) {
     this.memory = memory;
     this.assets = assets;
     this.newSeed = newSeed;
-    this.glinting = new Map(LIGHTS.map((lit) => [lit, halved(marble(assets, lit))]));
-    this.desktop = new Desktop(readme, assets.scrollText, { about: this.glinting.get(0)!, rainchild: fiery(assets, 'RAINCHILD') });
+    this.glintingTitles = new Map(LIGHTS.map((lit) => [lit, halved(marble(assets, lit))]));
+    this.desktop = new Desktop(readme, assets.scrollText, { about: this.glintingTitles.get(0)!, rainchild: fiery(assets, 'RAINCHILD') });
     this.desktop.setHiddenFiles(memory.hiddenFiles);
     this.applySettings();
     this.drawDesktop();
@@ -68,7 +76,7 @@ export class Machine {
 
   private applySettings() {
     const s = this.memory.settings;
-    this.offered = 0; // saving may have just been turned on
+    this.lastOffered = 0; // saving may have just been turned on
     this.options.resetSpeed = s.resetSpeed;
     this.options.doubleL = s.doubleL;
     this.options.dice = s.trueRandom ? Math.random : undefined;
@@ -85,7 +93,7 @@ export class Machine {
   }
 
   /** How much of the picture is in use. Only the original program opens the lower border. */
-  get lines() { return this.game ? HEIGHT : DESK_HEIGHT; }
+  get pictureHeight() { return this.game ? HEIGHT : DESK_HEIGHT; }
 
   /** The tune starts with the title and plays on, even when paused, until exit. */
   get musicOn() { return this.game !== undefined; }
@@ -146,7 +154,7 @@ export class Machine {
   click(x: number, y: number) {
     if (this.panelOpen) this.actOnPanel(this.panel.click(x, y));
     else if (this.where === 'desktop') this.act(this.desktop.click(x, y));
-    this.welcome();
+    this.glintWhenAboutOpens();
   }
   /** Returns true if the key means something here, so the browser should ignore it. */
   keyDown(code: string, repeat: boolean): boolean {
@@ -169,10 +177,10 @@ export class Machine {
       return used;
     }
     if (this.where === 'desktop') {
-      if (repeat && (code === 'Enter' || code === 'NumpadEnter')) return true; // it both opens and closes windows
+      if (repeat && isEnter(code)) return true; // it both opens and closes windows
       const { used, action } = this.desktop.key(code);
       if (!repeat) this.act(action);
-      this.welcome();
+      this.glintWhenAboutOpens();
       return used;
     }
     // The original ignores P for a second after a pause, which would break the sticky note's promise.
@@ -181,10 +189,6 @@ export class Machine {
     if (!repeat && (!unused || this.anyKey)) this.keyboard.down(code, this.carryOn, this.anyKey);
     return !unused && stKey(code) !== undefined;
   }
-  /** Set once the game has been started, or the note that says how is put away. Each visit begins afresh. */
-  started = false;
-  /** The score of a game that has just ended, if it beat them all. */
-  record: number | undefined;
   /** Which sticky note to show, if any. */
   get note(): 'start' | 'paused' | 'record' | undefined {
     if (!this.memory.settings.stickyNotes) return undefined;
@@ -207,13 +211,13 @@ export class Machine {
     return game?.dead ? 'over' : game?.paused ? 'paused' : 'play';
   }
   /** Leaving ends the game at once, so do not offer it where a thumb might slip. */
-  get mayLeave() { return this.stage === 'paused' || this.stage === 'over' || (this.stage === 'title' && this.memory.settings.helpOnTitle); }
-  /** Toggle F4 applies only in play, so that Space still works at game over. */
+  get mayLeave() { return this.stage === 'paused' || this.stage === 'over' || (this.stage === 'title' && this.memory.settings.exitOnTitle); }
+  /** `rotateWhileMoving` applies only in play, so that Space still works at game over. */
   private get carryOn() {
     const g = this.game;
     return this.memory.settings.rotateWhileMoving && g?.mode === 'game' && !g.dead && !g.paused;
   }
-  /** Without toggle F4, any key at all cancels a held direction, as in the original. */
+  /** Without `rotateWhileMoving`, any key at all cancels a held direction, as in the original. */
   private get anyKey() { return !this.memory.settings.rotateWhileMoving; }
   keyUp(code: string) {
     if (this.boss || this.panelOpen || this.where === 'desktop') return;
@@ -223,27 +227,30 @@ export class Machine {
   // ---- time ------------------------------------------------------------
 
   /** Glint half a second after About Teserae opens. */
-  private welcome() {
+  private glintWhenAboutOpens() {
     const open = this.desktop.view === 'about';
-    if (open && !this.opened) this.glint = ASKED;
-    this.opened = open;
+    if (open && !this.aboutWasOpen) this.glintTimer = GLINT_SOON;
+    this.aboutWasOpen = open;
   }
   /** Start a glint, unless something is being played or one is under way. */
-  shine() { if (this.where === 'desktop' && this.glint > GLINT) this.glint = GLINT + 1; }
+  startGlint() { if (this.where === 'desktop' && this.glintTimer > GLINT) this.glintTimer = GLINT + 1; }
   /** The logos glint on the desktop, and along with the title screen, but never during play. */
-  private shimmer() {
-    const { where } = this;
-    const waiting = this.still && this.glint > ASKED;
-    if (where === 'desktop' && !waiting) this.glint = this.glint > 1 ? this.glint - 1 : GLINT_EVERY;
-    // The title screen's own glint, from the colours it is about to show.
-    const lit = where === 'desktop' ? litAt(this.glint) : where === 'title' && !this.panelOpen && !this.still ? this.game!.titlePalette.findIndex((c, i) => i >= 10 && c > 0) : 0;
-    this.light = Math.max(0, lit);
-    this.desktop.titles.about = this.glinting.get(this.light)!;
+  private stepGlint() {
+    this.litColour = 0;
+    if (this.where === 'desktop') {
+      const waiting = this.still && this.glintTimer > GLINT_SOON;
+      if (!waiting) this.glintTimer = this.glintTimer > 1 ? this.glintTimer - 1 : GLINT_EVERY;
+      this.litColour = litAt(this.glintTimer);
+    } else if (this.where === 'title' && !this.panelOpen && !this.still) {
+      // The title screen's own glint, from the colours it is about to show.
+      this.litColour = Math.max(0, this.game!.titlePalette.findIndex((c, i) => i >= 10 && c > 0));
+    }
+    this.desktop.titles.about = this.glintingTitles.get(this.litColour)!;
   }
   /** One fiftieth of a second. */
   frame() {
     if (this.boss) return;
-    this.shimmer();
+    this.stepGlint();
     if (this.booting) { this.boot(); return; }
     const g = this.game;
     if (this.panelOpen) { this.drawPanel(); return; }
@@ -252,15 +259,15 @@ export class Machine {
 
     const mode = g.mode;
     this.picture.latch(g);
-    // Toggle F9: the original ignores Help here.
-    if (mode === 'title' && this.keyboard.last === KEY.help && this.memory.settings.helpOnTitle) { this.exit(); return; }
+    // Without `exitOnTitle`, Help does nothing here, as in the original.
+    if (mode === 'title' && this.keyboard.last === KEY.help && this.memory.settings.exitOnTitle) { this.exit(); return; }
     const turn = this.keyboard.turns > 0;
     if (turn) this.keyboard.turns--;
     const best = g.highScore;
     g.frame(this.keyboard.last, turn);
     if (!g.dead) this.record = undefined;
     else if (g.highScore > best && g.score > this.memory.highScore) this.record = g.score; // saving may have been turned on part way
-    if (g.highScore !== this.offered) this.memory.offerScore(this.offered = g.highScore);
+    if (g.highScore !== this.lastOffered) this.memory.offerScore(this.lastOffered = g.highScore);
     if (g.mode === 'exited') {
       this.memory.offerScore(g.score); // leaving would otherwise lose it
       this.exit();

@@ -2,6 +2,7 @@
 // Options menu, over the desktop or a frozen game.
 import { BLACK, WHITE } from './paint.ts';
 import type { Paint } from './paint.ts';
+import { isEnter } from './keys.ts';
 import { CHOICES } from './settings.ts';
 import type { Settings } from './settings.ts';
 
@@ -28,7 +29,7 @@ export class Panel {
     const n = CHOICES.length;
     if (code === 'ArrowDown') this.selected = (this.selected + 1) % n;
     else if (code === 'ArrowUp') this.selected = (this.selected + n - 1) % n;
-    else if (code === 'Space' || code === 'Enter' || code === 'NumpadEnter') return { used: true, action: repeat ? undefined : CHOICES[this.selected].id };
+    else if (code === 'Space' || isEnter(code)) return { used: true, action: repeat ? undefined : CHOICES[this.selected].id };
     else return { used: false };
     return { used: true };
   }

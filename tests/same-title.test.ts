@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { TEXT } from '../tools/oracle/atari-st.ts';
 import { KEY, Pair, up } from './compare.ts';
 
 test('title: the whole text, looping, with glints', () => {
@@ -7,7 +8,7 @@ test('title: the whole text, looping, with glints', () => {
   let loops = 0, last = 0, glints = 0;
   while (loops < 2 || glints < 2) {
     p.frame();
-    const at = p.o.st.read32(0x10100 + 0x8a30); // the original's text position
+    const at = p.o.st.read32(TEXT + 0x8a30); // the original's text position
     if (at < last) loops++;
     last = at;
     if (p.g.titlePalette[15] === 0xfff && p.o.get('glint') === 3) glints++;
@@ -21,7 +22,7 @@ test('title: leaving part way through the text and coming back, with a high scor
     p.run(wait);
     p.start();
     p.setScore(wait === 480 ? 123456 : wait * 7);
-    p.setRows(Array(17).fill('##########'.replace('#', '.')));
+    p.setRows(Array(17).fill('.#########'));
     while (!p.g.dead) p.frame();
     p.run(5);
     p.frame(KEY.space);

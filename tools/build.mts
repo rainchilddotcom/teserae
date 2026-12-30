@@ -14,7 +14,7 @@ import { TUNE_START, dumpTune } from './oracle/music.ts';
 
 const root = new URL('../', import.meta.url);
 
-export function bundle(entry: URL): string {
+function bundle(entry: URL): string {
   const names = new Map<string, string>();
   const parts: string[] = [];
   const add = (url: URL): string => {
@@ -29,8 +29,7 @@ export function bundle(entry: URL): string {
       .replace(/^export (const|let|function|class) ([^=({]+)/gm, (_, kind: string, rest: string) => {
         exported.push(rest.trim().split(/\s/)[0]);
         return `${kind} ${rest}`;
-      })
-      .replace(/^export const /gm, 'const ');
+      });
     const left = code.match(/^(import|export)\b.*/m);
     if (left) throw new Error(`${url.pathname}: the bundler does not support "${left[0]}"`);
     // `export const A = 1, B = 2;` declares more than one name.
@@ -59,9 +58,20 @@ export function buildPage(): string {
   const { version } = JSON.parse(readFileSync(new URL('package.json', root), 'utf8')) as { version: string };
   tune ??= { gzip: gzipSync(dumpTune(), { level: 9 }).toString('base64'), loopTo: TUNE_START };
   const inScript = (s: string) => s.replace(/<\/(script)/gi, '<\\/$1');
-  const data = inScript(JSON.stringify({ version, readme, assets, tune })), code = inScript(bundle(new URL('src/shell/main.ts', root)));
-  return readFileSync(new URL('src/index.html', root), 'utf8').replace('%STYLE%', articleStyle).replace('%NOTE_START%', () => words('start')).replace('%NOTE_PAUSED%', () => words('paused')).replace('%NOTE_RECORD%', () => words('record')).replace('%ARTICLE%', buildArticle)
-    .replace('%DATA%', () => data).replace('%CODE%', () => code);
+  const parts: Record<string, string> = {
+    PAGE_STYLE: readFileSync(new URL('src/page.css', root), 'utf8'),
+    ARTICLE_STYLE: articleStyle(),
+    NOTE_START: words('start'),
+    NOTE_PAUSED: words('paused'),
+    NOTE_RECORD: words('record'),
+    ARTICLE: buildArticle(),
+    DATA: inScript(JSON.stringify({ version, readme, assets, tune })),
+    CODE: inScript(bundle(new URL('src/shell/main.ts', root))),
+  };
+  return readFileSync(new URL('src/index.html', root), 'utf8').replace(/%([A-Z_]+)%/g, (_, name: string) => {
+    if (!(name in parts)) throw new Error(`index.html asks for %${name}%, which the build does not have`);
+    return parts[name];
+  });
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

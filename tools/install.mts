@@ -4,37 +4,22 @@
 // keeps it working without a connection.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { crc32, deflateSync } from 'node:zlib';
 import { SLIM_T } from '../src/shell/logos.ts';
 import { Machine } from '../src/shell/machine.ts';
 import { Memory } from '../src/shell/settings.ts';
 import { loadAssets } from './assets.mts';
+import { png } from './png.mts';
 
 /** Where the game will be. Chat programs need the picture's full address. */
 const SITE = 'https://rainchilddotcom.github.io/teserae/';
-
-/** A PNG from rows of bytes, each starting with a 0 for "no filter". Colour type 0 is grey, and 2 is RGB. */
-function png(width: number, height: number, type: 0 | 2, rows: Uint8Array): Uint8Array {
-  const chunk = (name: string, data: Uint8Array) => {
-    const body = Buffer.concat([Buffer.from(name, 'latin1'), data]), length = Buffer.alloc(4), check = Buffer.alloc(4);
-    length.writeUInt32BE(data.length);
-    check.writeUInt32BE(crc32(body));
-    return Buffer.concat([length, body, check]);
-  };
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  header[8] = 8; // bits for each colour
-  header[9] = type;
-  return Buffer.concat([Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'), chunk('IHDR', header), chunk('IDAT', deflateSync(rows, { level: 9 })), chunk('IEND', new Uint8Array())]);
-}
 
 /** The white T on black, as a grey PNG. `units` is the icon's width when the T is 12 wide. */
 export function iconPng(size: number, units: number): Uint8Array {
   const u = Math.floor(size / units), left = Math.floor((size - 16 * u) / 2);
   const rows = new Uint8Array((size + 1) * size);
-  for (const [x, y, w, h] of SLIM_T) {
-    for (let j = left + y * u; j < left + (y + h) * u; j++) rows.fill(255, j * (size + 1) + 1 + left + x * u, j * (size + 1) + 1 + left + (x + w) * u);
+  for (const [x, y, w, h] of SLIM_T) for (let j = left + y * u; j < left + (y + h) * u; j++) {
+    const row = j * (size + 1) + 1 + left;
+    rows.fill(255, row + x * u, row + (x + w) * u);
   }
   return png(size, size, 0, rows);
 }
@@ -57,8 +42,10 @@ function previewPng(): Uint8Array {
 
 const icon = (size: number, purpose: string, src: string) => ({ src, sizes: `${size}x${size}`, type: 'image/png', purpose });
 
-/** The files that go beside index.html. */
-export const installFiles: Record<string, string | Uint8Array> = {
+type Files = Record<string, string | Uint8Array>;
+let made: Files | undefined;
+/** The files that go beside index.html. They never change, so they are made once, when first asked for. */
+export const installFiles = (): Files => made ??= {
   'manifest.json': JSON.stringify({
     name: 'Teserae',
     short_name: 'Teserae',
@@ -101,11 +88,13 @@ const sha256 = (content: string | Uint8Array) => createHash('sha256').update(con
 const HELPER = `<script>addEventListener('load', () => { navigator.serviceWorker?.register('sw.js').catch(() => {}); });</script>\n`;
 
 /** Everything to put on a website, by file name. */
-export function webCopy(page: string): Record<string, string | Uint8Array> {
-  const files = { 'index.html': installable(page).replace('<style>', () => `${HELPER}<style>`), ...installFiles };
+export function webCopy(page: string): Files {
+  const files = { 'index.html': installable(page).replace('<style>', () => `${HELPER}<style>`), ...installFiles() };
   // Nobody needs the picture for chat programs while offline.
-  const kept = Object.entries(files).filter(([name]) => name !== 'preview.png').map(([name, content]) => [name === 'index.html' ? '' : name, sha256(content)]);
+  const kept = Object.entries(files).filter(([name]) => name !== 'preview.png')
+    .map(([name, content]) => [name === 'index.html' ? '' : name, sha256(content)]);
   const list = JSON.stringify(Object.fromEntries(kept), null, 2);
-  const helper = readFileSync(new URL('../src/offline.js', import.meta.url), 'utf8').replace("'%FILES%'", () => list).replace('%VERSION%', sha256(list).slice(0, 12));
+  const helper = readFileSync(new URL('../src/offline.js', import.meta.url), 'utf8')
+    .replace("'%FILES%'", () => list).replace('%VERSION%', sha256(list).slice(0, 12));
   return { ...files, 'sw.js': helper };
 }

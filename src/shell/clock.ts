@@ -1,5 +1,5 @@
 /** Turns the browser's irregular refreshes into a steady 50 frames a second. */
-export const FRAME_MS = 20;
+const FRAME_MS = 20;
 const MOST_AT_ONCE = 5;
 
 export class Clock {

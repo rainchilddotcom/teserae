@@ -18,6 +18,14 @@ export function setByte(s: Screen, word: number, half: number, value: number) {
 }
 export const getByte = (s: Screen, word: number, half: number) => (half ? s[word] & 0xff : s[word] >> 8);
 
+/** The colour number of one pixel, put together from the four planes. */
+export function pixelAt(s: ArrayLike<number>, x: number, y: number): number {
+  const w = at(x, y), bit = 15 - (x & 15);
+  let colour = 0;
+  for (let plane = 0; plane < 4; plane++) colour |= ((s[w + plane] >> bit) & 1) << plane;
+  return colour;
+}
+
 /** Draw filled 8x8 cells of a 4x4 shape on plane 0. x must be a multiple of 8. */
 export function drawShape(s: Screen, shape: ArrayLike<number>, from: number, x: number, y: number) {
   for (let i = 0; i < 16; i++) {

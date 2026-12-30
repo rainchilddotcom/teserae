@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { Script, createContext } from 'node:vm';
 import { inflateSync } from 'node:zlib';
@@ -7,23 +6,13 @@ import { KEY } from '../src/core/game.ts';
 import { Clock } from '../src/shell/clock.ts';
 import { wrap } from '../src/shell/desktop.ts';
 import { Keyboard, keyName } from '../src/shell/keys.ts';
-import { Machine } from '../src/shell/machine.ts';
-import { Memory } from '../src/shell/settings.ts';
+import type { Machine } from '../src/shell/machine.ts';
 import { BLACK, WHITE } from '../src/shell/paint.ts';
-import { loadAssets } from '../tools/assets.mts';
 import { buildPage } from '../tools/build.mts';
 import { iconPng, installFiles, installable, webCopy } from '../tools/install.mts';
+import { README, assets, fixedOrder, newMachine, press, run } from './helpers.ts';
 
-const README = readFileSync(new URL('../original/Read_me.txt', import.meta.url), 'latin1');
-const assets = loadAssets();
-/** The usual settings, but the ST's fixed order of pieces, so that games can be compared. */
-function fixed() {
-  const memory = new Memory();
-  memory.settings.trueRandom = false;
-  return memory;
-}
-const machine = () => new Machine(assets, README, () => 1, fixed());
-const run = (m: Machine, n: number) => { for (let i = 0; i < n; i++) m.frame(); };
+const machine = () => newMachine(fixedOrder());
 const isBlack = (m: Machine) => m.pixels.every((p) => p === BLACK);
 function booted() {
   const m = machine();
@@ -32,21 +21,20 @@ function booted() {
   assert.equal(m.where, 'title');
   return m;
 }
-const tap = (m: Machine, code: string) => { m.keyDown(code, false); m.frame(); m.keyUp(code); m.frame(); };
 
 test('clicking TESERAE.PRG boots to the title, through a black screen', () => {
   const m = machine();
   assert.equal(m.where, 'desktop');
   m.click(136, 72);
   assert.equal(m.where, 'booting');
-  assert.equal(m.lines, 200);
+  assert.equal(m.pictureHeight, 200);
   run(m, 5);
   assert.ok(!isBlack(m));
   run(m, 30);
   assert.ok(isBlack(m));
   run(m, 25);
   assert.equal(m.where, 'title');
-  assert.equal(m.lines, 240, 'the program opens the lower border');
+  assert.equal(m.pictureHeight, 240, 'the program opens the lower border');
   assert.ok(!isBlack(m));
 });
 
@@ -75,9 +63,9 @@ test('Space starts a game after half a second of black, and Help returns to the 
   assert.equal(black, 25);
   m.keyUp('Space');
   run(m, 10);
-  tap(m, 'Backspace');
+  press(m, 'Backspace');
   assert.equal(m.where, 'desktop');
-  assert.equal(m.lines, 200);
+  assert.equal(m.pictureHeight, 200);
   assert.ok(!isBlack(m));
   m.keyDown('Enter', false);
   run(m, 60);
@@ -146,7 +134,7 @@ test('the built page is one self-contained file, and its game plays exactly like
   const name = library.match(/const (module\d+) = \(\(\) => \{(?:(?!\n\}\)\(\);)[\s\S])*class Machine/)![1];
   const box = createContext({ Uint8Array, Uint16Array, Int16Array, Uint32Array });
   const Built = new Script(`${library}\n${name}.Machine`).runInContext(box) as typeof Machine;
-  const ours = machine(), theirs = new Built(assets, README, () => 1, fixed());
+  const ours = machine(), theirs = new Built(assets, README, () => 1, fixedOrder());
   const script = ['Enter', '', 'Space', 'ArrowLeft', 'Space', 'ArrowDown', 'KeyP', 'KeyP', 'ArrowRight', 'Backspace'];
   for (const key of script) for (const m of [ours, theirs]) {
     if (key) m.keyDown(key, false);
@@ -205,11 +193,11 @@ test('the readme scroll bar: drag, page, and hold the arrows', () => {
 
 test('only the web copy can be put on a home screen', () => {
   assert.doesNotMatch(buildPage(), /rel="manifest"|apple-touch-icon|og:/);
-  const page = installable(buildPage()), manifest = JSON.parse(String(installFiles['manifest.json']));
+  const page = installable(buildPage()), manifest = JSON.parse(String(installFiles()['manifest.json']));
   const linked = [...page.matchAll(/<link rel="(?:manifest|apple-touch-icon)"[^>]* href="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(linked, ['manifest.json', 'icon-180.png']);
   for (const { src, sizes } of [...manifest.icons, { src: 'icon-180.png', sizes: '180x180' }]) {
-    const png = Buffer.from(installFiles[src] as Uint8Array), size = png.readUInt32BE(16);
+    const png = Buffer.from(installFiles()[src] as Uint8Array), size = png.readUInt32BE(16);
     assert.equal(png.toString('latin1', 1, 4), 'PNG');
     assert.equal(`${size}x${size}`, sizes);
     const rows = inflateSync(png.subarray(41, 41 + png.readUInt32BE(33)));
@@ -229,7 +217,7 @@ test('a shared link has a title, a description and a picture', () => {
   assert.ok(tag('og:title') && tag('og:description'));
   assert.equal(tag('twitter:card'), 'summary_large_image');
   assert.equal(tag('og:image'), `${tag('og:url')}preview.png`);
-  const png = Buffer.from(installFiles['preview.png'] as Uint8Array);
+  const png = Buffer.from(installFiles()['preview.png'] as Uint8Array);
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)].map(String), [tag('og:image:width'), tag('og:image:height')]);
   const rows = inflateSync(png.subarray(41, 41 + png.readUInt32BE(33)));
   assert.ok(rows.filter((v) => v > 100).length > rows.length / 4, 'the title screen is showing');

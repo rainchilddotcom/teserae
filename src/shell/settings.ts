@@ -11,7 +11,7 @@ export interface Settings {
   music: boolean;
   creditMusic: boolean;
   saveHighScore: boolean;
-  helpOnTitle: boolean;
+  exitOnTitle: boolean;
   crt: boolean;
   stickyNotes: boolean;
 }
@@ -25,7 +25,7 @@ export const CHOICES: { id: keyof Settings; label: string; normally: boolean; in
   { id: 'upRotates', label: 'Up arrow rotates', normally: true, in1992: false },
   { id: 'offWalls', label: 'Rotate off walls', normally: true, in1992: false },
   { id: 'saveHighScore', label: 'Save the high score', normally: true, in1992: false },
-  { id: 'helpOnTitle', label: 'Backspace leaves the title', normally: true, in1992: false },
+  { id: 'exitOnTitle', label: 'Backspace leaves the title', normally: true, in1992: false },
   { id: 'music', label: 'Music', normally: true, in1992: true },
   { id: 'creditMusic', label: 'Credit the music on the title', normally: true, in1992: false },
   { id: 'slowScroll', label: 'Slower scroll text', normally: true, in1992: false },

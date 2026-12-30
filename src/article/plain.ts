@@ -1,7 +1,7 @@
 // The article's explanations for people who do not write code. The build puts
 // one of these under each pair of listings, in order.
 
-export interface Step {
+interface Step {
   /** Lines of the original, then of ours, that this explains: "3-5 andi.b" is lines 3 to 5, and line 3 starts like that. */
   asm?: string;
   ts?: string;

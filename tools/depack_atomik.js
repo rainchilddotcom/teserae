@@ -15,7 +15,6 @@ console.log(`origLen=${origLen} (0x${origLen.toString(16)}), packedLen=${packedL
 // Map text bytes at offset 0x0224..0x0224+packedLen into a virtual memory buffer
 // with 126 bytes of headroom after origLen just like `lea 126(a0,d0.l),a5`.
 const memSize = origLen + 256;
-const outBase = 0; // a0 = 0x0224 logically
 const a0 = 0;
 let a6 = packedLen;
 let a5 = origLen + 126;

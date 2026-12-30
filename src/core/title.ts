@@ -7,7 +7,7 @@ import type { Screen } from './screen.ts';
 const HIGH_SCORE_AT = 302;
 const FIRST_LINE = 205;
 /**
- * Toggle F12: a message that is not in the original, typed after its "CODE BY"
+ * With `creditMusic`: a message that is not in the original, typed after its "CODE BY"
  * and "GRAFIX BY". Only 19 columns scroll away, so no line can be longer. It ends
  * the way theirs do: two pauses, then scroll.
  */
@@ -70,6 +70,7 @@ export class Title {
       screen[w + 1] = this.under[i * 2 + 1];
     }
   }
+  /** [curs1] */
   private scrollUp(invis: Screen, visscrn: Screen) {
     this.scrolling--;
     for (let y = 204; y < 238; y++) {
@@ -77,6 +78,7 @@ export class Title {
     }
     if (this.scrolling === 0) { this.x = 0; this.y = FIRST_LINE; }
   }
+  /** [curs2] */
   private type(invis: Screen, visscrn: Screen) {
     const code = this.next();
     if (code === 0) { this.textAt = 0; return; }
@@ -91,10 +93,12 @@ export class Title {
   }
   /** The next character. Once started, the credit finishes, even if it is switched off. */
   private next(): number {
-    if (this.textAt === CREDIT_AT && this.credited < CREDIT.length && (this.options.creditMusic || this.credited > 0)) return CREDIT[this.credited++];
+    const wanted = this.options.creditMusic || this.credited > 0;
+    if (wanted && this.textAt === CREDIT_AT && this.credited < CREDIT.length) return CREDIT[this.credited++];
     this.credited = 0;
     return this.text[this.textAt++];
   }
+  /** [cursrout] */
   private drawCursor(visscrn: Screen) {
     const w = at(this.x * 16, this.y);
     this.saved = { screen: visscrn, at: w };

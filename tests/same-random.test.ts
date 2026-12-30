@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { KEY, Pair, up } from './compare.ts';
+import { KEY, Pair, dice, up } from './compare.ts';
 
 const KEYS = [KEY.left, KEY.right, KEY.space, KEY.down, up(KEY.space), KEY.left, KEY.right, KEY.pause];
-function dice(seed: number) { let r = seed; return (n: number) => { r = (Math.imul(r, 1103515245) + 12345) >>> 0; return (r >>> 16) % n; }; }
 
 test('play: every key at random, through several games', () => {
   for (let seed = 1; seed <= 4; seed++) {

@@ -2,7 +2,7 @@
 // Cells are addressed linearly without checking columns, as in the original, so
 // there is also a walled row above the top and some empty space below the floor.
 
-export const COLS = 12;
+const COLS = 12;
 const ABOVE = COLS, ROWS = 21, BELOW = 3 * COLS;
 
 export class Board {

@@ -22,32 +22,32 @@ A browser version of Teserae (Atari ST, 1992) that plays, looks and sounds like 
 
 The core reproduces the original's gameplay exactly, bugs included. Everything else sits outside the game itself, such as the ST desktop it boots from (8.6) and the boss key (6.10), or is a toggle. Toggles are kept in `localStorage` and changed from the Control Panel (8.7).
 
-| ID | Toggle | Default | Original behaviour | The other setting |
+| Name in the code | Setting | Default | Original behaviour | The other setting |
 |---|---|---|---|---|
-| **F1** | Reset speed on new game | **On** | Off: `setlev` has no case for level 1, so dying on level 4 makes the next level 1 run at level 4 speed | On: every new game starts with mask `0x1f` |
-| **F2** | Double-chance L | **Off** (chosen after playtesting) | On: shape 7 duplicates shape 1 | Off: seven shapes, equally likely |
-| **F3** | True random pieces | **On** (chosen after playtesting) | Off: the ST's fixed 2,048-draw sequence | On: browser random numbers |
-| **F4** | Rotate while moving | **On** | Off: tapping any other key cancels a held direction | On: the held direction carries on |
-| **F5** | Music | **On** | On | Off: silent. The **M** key also switches it during play, on the title and while paused. The tune keeps its place in time while muted |
-| **F6** | Save high score | **On** | Off: forgotten on exit | On: kept in `localStorage` |
-| **F7** | Up arrow rotates | **On** | Off: only Space rotates | On: Up also rotates, for one-handed play. It must not start a game |
-| **F8** | CRT monitor look | **On** | Off: plain square pixels | On: a CRT pixel overlay, the ST's overscan border on every side, and a physical monitor bezel around it |
-| **F9** | Help works on the title screen | **On** | Off: the title ignores Help, and only a game (including game over) can be left. Confirmed with the oracle | On: Help or Backspace also returns to the desktop from the title |
-| **F10** | Slower scroll text | **On** (chosen after comparing) | Off: 8 pixels a frame (400 a second), 12.5 letters a second | On: 4 pixels a frame, half the speed. One pass of the text takes about 18 minutes instead of 9. It can be switched in mid-game |
-| **F11** | Rotate off walls | **On** | Off: a piece with no room to turn does not turn | On: it is nudged sideways until it fits (1.1.1) |
-| **F12** | Credit the music on the title screen | **On** | Off: the title credits the code and graphics, not the music | On: types `MUSIC BY : MAD MAX` / `ATOMIX (CYBERMIND)` after them. The original text is not edited: the message is typed between bytes 270 and 271 of `introtex`. Lines are at most 19 characters, because column 19 never scrolls (8.3) |
-| **F13** | Sticky notes | **On** | Off: nothing says how to start, that the game is paused, or that the high score was beaten | On: handwritten notes on the monitor say so (8.9) |
+| `resetSpeed` | Reset speed on new game | **On** | Off: `setlev` has no case for level 1, so dying on level 4 makes the next level 1 run at level 4 speed | On: every new game starts with mask `0x1f` |
+| `doubleL` | Double-chance L | **Off** (chosen after playtesting) | On: shape 7 duplicates shape 1 | Off: seven shapes, equally likely |
+| `trueRandom` | True random pieces | **On** (chosen after playtesting) | Off: the ST's fixed 2,048-draw sequence | On: browser random numbers |
+| `rotateWhileMoving` | Rotate while moving | **On** | Off: tapping any other key cancels a held direction | On: the held direction carries on |
+| `music` | Music | **On** | On | Off: silent. The **M** key also switches it during play, on the title and while paused. The tune keeps its place in time while muted |
+| `saveHighScore` | Save high score | **On** | Off: forgotten on exit | On: kept in `localStorage` |
+| `upRotates` | Up arrow rotates | **On** | Off: only Space rotates | On: Up also rotates, for one-handed play. It must not start a game |
+| `crt` | CRT monitor look | **On** | Off: plain square pixels | On: a CRT pixel overlay, the ST's overscan border on every side, and a physical monitor bezel around it |
+| `exitOnTitle` | Help or Backspace leaves the title screen | **On** | Off: the title ignores Help, and only a game (including game over) can be left. Confirmed with the oracle | On: Help or Backspace also returns to the desktop from the title |
+| `slowScroll` | Slower scroll text | **On** (chosen after comparing) | Off: 8 pixels a frame (400 a second), 12.5 letters a second | On: 4 pixels a frame, half the speed. One pass of the text takes about 18 minutes instead of 9. It can be switched in mid-game |
+| `offWalls` | Rotate off walls | **On** | Off: a piece with no room to turn does not turn | On: it is nudged sideways until it fits (1.1.1) |
+| `creditMusic` | Credit the music on the title screen | **On** | Off: the title credits the code and graphics, not the music | On: types `MUSIC BY : MAD MAX` / `ATOMIX (CYBERMIND)` after them. The original text is not edited: the message is typed between bytes 270 and 271 of `introtex`. Lines are at most 19 characters, because column 19 never scrolls (8.3) |
+| `stickyNotes` | Sticky notes | **On** | Off: nothing says how to start, that the game is paused, or that the high score was beaten | On: handwritten notes on the monitor say so (8.9) |
 
-The keys are listed on the same panel, which the F1 *key* (not toggle F1 above) opens anywhere.
+The keys are listed on the same panel, which the F1 key opens anywhere.
 
 More may be added. Rules:
 
 - `core` takes these as plain options and never reads storage itself.
-- F8, F9 and F13 belong to the shell and do not touch `core`. F8 must only ever change how the finished picture is shown. Draw our own bezel, with no Atari logo or name.
-- F8's side borders: the original opens only the **lower** border (it switches the sync register once a frame, never on each line), so the scroll text, wallpaper and logo stop at 320 pixels. But an ST fills its borders with **colour 0**, so the blue bar behind the scroller (10.3) carries on to both edges of the monitor. Everywhere else colour 0 is black. Below the last opened line, the border is colour 0 too.
-- With F1, F4, F7, F10, F11 and F12 off, F2 on and F3 off, `core` must match the original exactly. The tests in section 11 always use those settings, whatever the player defaults are.
+- `crt`, `exitOnTitle` and `stickyNotes` belong to the shell and do not touch `core`. `crt` must only ever change how the finished picture is shown. Draw our own bezel, with no Atari logo or name.
+- The side borders with `crt`: the original opens only the **lower** border (it switches the sync register once a frame, never on each line), so the scroll text, wallpaper and logo stop at 320 pixels. But an ST fills its borders with **colour 0**, so the blue bar behind the scroller (10.3) carries on to both edges of the monitor. Everywhere else colour 0 is black. Below the last opened line, the border is colour 0 too.
+- With `doubleL` on, and `resetSpeed`, `trueRandom`, `rotateWhileMoving`, `upRotates`, `slowScroll`, `offWalls` and `creditMusic` off, `core` must match the original exactly. The tests in section 11 always use those settings, whatever the player defaults are.
 
-#### 1.1.1 Rotate off walls (F11)
+#### 1.1.1 Rotate off walls (`offWalls`)
 
 - Try the piece where it is, then one square right, then one left. The long bar, when turning to lie flat, may also go two right or two left. If nothing fits, it does not turn. It is never lifted.
 - Settled blocks count the same as walls.
@@ -69,7 +69,7 @@ More may be added. Rules:
 | `core/` | Game state, frame step, drawing into planar buffers | No |
 | `video/` | Turns the displayed buffer and palette schedule into RGBA | No |
 | `sound/` | Plays the captured music through a YM2149 emulator | No |
-| `shell/` | Desktop, settings, timing, keyboard, canvas, storage | Only `main.ts`, `explain.ts` and `speaker.ts` |
+| `shell/` | Desktop, settings, timing, keyboard, canvas, storage | Only `main.ts` and the parts split from it (`touchpad.ts`, `fullscreen.ts`, `homescreen.ts`, `page.ts`), `explain.ts` and `speaker.ts` |
 | `tools/` | Asset conversion, music capture, test oracle (Node only) | No |
 
 `core` must be deterministic: the same seed and the same key byte per frame always give the same buffers.
@@ -123,7 +123,7 @@ The original ignores the operating system and polls the keyboard chip's data reg
 | Boss key | Escape, handled by the shell (6.10) and never sent to `lastKey` | none |
 | Exit to desktop | Help, or Backspace on keyboards without one **[choice]** | `0x62` |
 
-Consequence to keep: tapping any other key while holding Right stops the movement, because the last byte is now that key's release. This includes keys the game has no use for. Toggle F4 turns it off.
+Consequence to keep: tapping any other key while holding Right stops the movement, because the last byte is now that key's release. This includes keys the game has no use for. The setting `rotateWhileMoving` turns it off.
 
 Losing window focus sets `lastKey = 0`. **[choice]**
 
@@ -134,7 +134,7 @@ Losing window focus sets `lastKey = 0`. **[choice]**
 | Name | At program start | At each new game |
 |---|---|---|
 | `level`, `score`, `levelok` | 1, 0, 0 | reset to 1, 0, 0 |
-| `mask` (gravity, at `0x0556`) | `0x1f` | kept (reset to `0x1f` with F1) |
+| `mask` (gravity, at `0x0556`) | `0x1f` | kept (reset to `0x1f` with `resetSpeed`) |
 | `xpos`, `ypos` | 5, 0 | reset |
 | `urdead` | 0 | reset |
 | `board` | empty | reset |
@@ -149,7 +149,7 @@ Losing window focus sets `lastKey = 0`. **[choice]**
 | `currlet`, `lettpos` (scroller glyph) | none, 0 | kept |
 | `pauseon`, `pausew` | 0, 0 | kept |
 | `spri1`, `spri2` (piece erase positions) | `visscrn + 0x18` | kept |
-| `hiscore` | 0 (the stored value with F6) | kept |
+| `hiscore` | 0 (the stored value with `saveHighScore`) | kept |
 
 `spri1` and `spri2` are absolute addresses into a particular buffer. `disobj` erases through `spri2`, so preserve which buffer each one points into.
 
@@ -458,7 +458,7 @@ if lastKey == SPACE -> new game
 
 The text has a 5-character field at offset 302 of `introtex`. Fill it with the high score, right-aligned and space-padded. The original also overwrites the byte at offset 311 with a space; keep that.
 
-The original forgets the high score on exit. Saving it is toggle F6.
+The original forgets the high score on exit. Saving it is the setting `saveHighScore`.
 
 ### 8.5 Glint
 
@@ -481,7 +481,7 @@ The page opens on a homage to the Atari ST's green desktop, with the floppy alre
   |---|---|
   | Desk | About Teserae..., About Rainchild... |
   | File | Show hidden files (off at first, and remembered) |
-  | View | CRT monitor (the same setting as F8), View Blog (the boss key's article) |
+  | View | CRT monitor (the same setting as `crt`), View Blog (the boss key's article) |
   | Options | Control Panel... (8.7), Reset to modern, Reset to 1992 |
 
 - **`SCROLLER.TXT`:** the hidden file. It holds the game's whole scroll text, taken from the program's own data, with pauses of 8 or more spaces turned into paragraph breaks.
@@ -504,11 +504,11 @@ One panel shows every toggle from 1.1 and lists the keys.
 - **Escape is still the boss key**, and returns to the open panel. Closing the panel instead would put the game back on screen just when it should vanish. **[choice]**
 - The selected setting is also announced to screen readers.
 
-Storage: `teserae.settings` (JSON) and `teserae.highscore`. Missing, damaged or forbidden storage means the defaults, never an error. The stored high score only ever goes up. Leaving a game with Help counts its score too, since the original would have forgotten it anyway. Turning F6 off stops reading and saving it, but does not erase it. **[choice]**
+Storage: `teserae.settings` (JSON) and `teserae.highscore`. Missing, damaged or forbidden storage means the defaults, never an error. The stored high score only ever goes up. Leaving a game with Help counts its score too, since the original would have forgotten it anyway. Turning `saveHighScore` off stops reading and saving it, but does not erase it. **[choice]**
 
-**Rotate while moving (F4)** applies only during play: at game over and in pause, Space behaves as before.
+**Rotate while moving (`rotateWhileMoving`)** applies only during play: at game over and in pause, Space behaves as before.
 
-**The CRT look (F8)** shows 40 ST pixels of border on every side of a normal 200-line screen (the game opens the lower 40), with scan lines and, from 3 screen pixels per ST pixel, faint red, green and blue stripes. A blurred copy of the picture is added on top (28%, blurred by about 1.4 ST pixels), so bright areas glow and win back the light that the lines take. **The pattern must let the same light through at every size**, so colours do not change with the window; each screen pixel gets the average of the pattern over it. The picture always starts on a whole screen pixel. Move it there with layout, never a CSS transform, which breaks the stripes up into coloured bands. Do not redraw when nothing has changed. It uses whole-number sizes unless that would waste more than 15% of the space; for a size in between, it draws at double size and lets the browser fit that. Go easy on the graphics card: work out the glow at half size without CSS filters, and do not resize until the window has been still for 150 ms. A heavier version came with display driver timeouts in Firefox during resizing.
+**The CRT look (`crt`)** shows 40 ST pixels of border on every side of a normal 200-line screen (the game opens the lower 40), with scan lines and, from 3 screen pixels per ST pixel, faint red, green and blue stripes. A blurred copy of the picture is added on top (28%, blurred by about 1.4 ST pixels), so bright areas glow and win back the light that the lines take. **The pattern must let the same light through at every size**, so colours do not change with the window; each screen pixel gets the average of the pattern over it. The picture always starts on a whole screen pixel. Move it there with layout, never a CSS transform, which breaks the stripes up into coloured bands. Do not redraw when nothing has changed. It uses whole-number sizes unless that would waste more than 15% of the space; for a size in between, it draws at double size and lets the browser fit that. Go easy on the graphics card: work out the glow at half size without CSS filters, and do not resize until the window has been still for 150 ms. A heavier version came with display driver timeouts in Firefox during resizing.
 
 ---
 
@@ -533,7 +533,7 @@ Storage: `teserae.settings` (JSON) and `teserae.highscore`. Missing, damaged or 
 - **Starting:** a handwritten sticky note on top of the monitor points at `TESERAE.PRG` and says to click or tap it. Its shadow shows that it is not part of the ST's screen. The words are drawings (`src/notes/`), so they look the same on every device. It is there each time the page is opened, until the game is started or the note is chosen. It is not shown while a window, a menu or the Control Panel is open.
 - **A new high score:** a third note, at game over, gives the score if it beat the high score. It stays until the next game, or until it is chosen. Its digits are ten small drawings that the page lines up, so it needs no font.
 - **Lettering:** drawn from Shantell Sans (SIL Open Font License, `src/notes/OFL.txt`). The font is kept beside the drawings, and `npm run notes` draws them from it. Neither is part of the page.
-- **Switching them off:** toggle F13 covers all three notes. Everything they describe still works without them.
+- **Switching them off:** the setting `stickyNotes` covers all three notes. Everything they describe still works without them.
 - **Pausing:** whenever the game is paused, another sticky note says how to carry on. Choosing the note, or pressing P, carries on at once. (The original ignores P for a second after each press. The game's core still does, but the shell answers first. With sticky notes off, as in 1992, it is left to the core.) Switching to another window or tab during play also pauses the game, and it never carries on by itself. On phones, only leaving the page counts.
 - **The pointer:** the ST's own cannot leave its screen, so over the monitor's borders the visitor's usual one appears instead.
 - **The article's listings:** each pair has a summary in plain English, closed at first, and a tour that explains the lines. Choosing a line, in either listing, shows its explanation and lights up the lines that match it in both. The build fails if any line of code has no explanation, so they cannot fall behind the code.
@@ -622,7 +622,7 @@ The game relies on the ST displaying more than the 240 lines we keep. It stops i
 - **Approximate:** the three voices are simply added. A real ST's output circuit mixes them slightly unevenly.
 - The tune starts with the title screen, plays on through new games and pauses, stops on exit, and freezes while the page is hidden.
 - Music runs on the audio clock and is not tied to game frames.
-- Music on/off is toggle F5.
+- Music on/off is the setting `music`.
 
 Browsers block sound until the player interacts. The click that boots the game from the desktop (8.6) provides that.
 
@@ -661,7 +661,7 @@ The scripts cover:
 7. All 8 wallpapers (16,000 frames)
 8. Pieces against both walls, and a last-frame sideways move
 
-Each toggle has its own test. `tests/page.test.ts` also opens the finished page in a real browser. For example, with F1 on, one test reaches level 4, dies, restarts, and checks that the first piece falls at 32 frames per row.
+Each toggle has its own test. `tests/page.test.ts` also opens the finished page in a real browser. For example, with `resetSpeed` on, one test reaches level 4, dies, restarts, and checks that the first piece falls at 32 frames per row.
 
 The oracle does not cover raster line positions, sound chip accuracy or how it feels to play. Those need eyes and ears.
 

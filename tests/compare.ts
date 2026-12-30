@@ -6,6 +6,11 @@ import { BOARD, Oracle, PIECE } from '../tools/oracle/teserae.ts';
 
 export { KEY };
 export const up = (key: number) => key | 0x80;
+/** Dice that roll the same numbers every time, so that a failure can be repeated. */
+export function dice(seed: number) {
+  let r = seed;
+  return (sides: number) => { r = (Math.imul(r, 1103515245) + 12345) >>> 0; return (r >>> 16) % sides; };
+}
 const assets = loadAssets();
 const LINES = 240;
 

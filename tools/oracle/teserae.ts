@@ -5,7 +5,7 @@ import { AtariST, TEXT } from './atari-st.ts';
 import type { YmWrite } from './atari-st.ts';
 
 const ROOT = new URL('../../', import.meta.url);
-export const UNPACKED = new URL('assets/teserae_unpacked.prg', ROOT);
+const UNPACKED = new URL('assets/teserae_unpacked.prg', ROOT);
 export const PACKED = new URL('original/teserae.prg', ROOT);
 
 export const KEY = { left: 0x4b, right: 0x4d, down: 0x50, space: 0x39, pause: 0x19, help: 0x62 } as const;
@@ -13,7 +13,7 @@ export const released = (key: number) => key | 0x80;
 
 const SYNC_GAME = 0x468, SYNC_TITLE = 0x236, VBL_FLAG = 0x3be8;
 const VISSCRN = 0x89dc, INVIS = 0x89e0;
-export const LINE_BYTES = 160;
+const LINE_BYTES = 160;
 /** Lines shown: 200 normal plus the opened lower border. */
 export const LINES = 240;
 /** Lines a 50 Hz ST displays with the lower border open: 200 and about 47 more. */
@@ -21,14 +21,14 @@ const OPEN_LINES = 247;
 const LIMIT = 60_000_000;
 
 /** Variables, as [offset, bytes]. */
-export const VARS = {
+const VARS = {
   mask: [0x556, 2], level: [0x395a, 2], levelok: [0x395c, 4], tetcnt: [0x3960, 2], gotatet: [0x3962, 2],
   score: [0x3964, 4], hiscore: [0x3972, 4], xpos: [0x3980, 2], ypos: [0x3982, 2],
   picnum: [0x3984, 2], picwait: [0x3986, 2], nextshape: [0x3988, 4], currshape: [0x398c, 4],
   urdead: [0x3990, 2], glint: [0x3992, 2], blkout: [0x89d6, 2], counter: [0x8a1a, 2],
   animnum: [0x8a40, 2], pauseon: [0x8a42, 2], textx: [0x8a46, 2], texty: [0x8a48, 2],
 } as const satisfies Record<string, readonly [number, number]>;
-export type VarName = keyof typeof VARS;
+type VarName = keyof typeof VARS;
 
 export const BOARD = 0x39b0, PIECE = 0x3aac;
 

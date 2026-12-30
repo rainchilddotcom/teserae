@@ -4,7 +4,8 @@ import { ENTRY_HEIGHT, MENUS, entryAt, menuBox, step, titleAt } from './menus.ts
 import type { AboutBox, Action } from './menus.ts';
 import { SMALL_T } from './logos.ts';
 import type { Art } from './logos.ts';
-import { BLACK, GREEN, GREY, Paint, WHITE } from './paint.ts';
+import { isEnter } from './keys.ts';
+import { BLACK, GREEN, GREY, Paint, WHITE, centre, textWidth } from './paint.ts';
 
 type Item = 'game' | 'readme' | 'scroller';
 type View = 'files' | 'reader' | 'menu' | 'notice' | AboutBox;
@@ -18,6 +19,8 @@ const FILES: Record<Item, { x: number; y: number; name: string }> = {
   readme: { x: 200, y: 60, name: 'READ_ME.TXT' },
   scroller: { x: 88, y: 106, name: 'SCROLLER.TXT' }, // a hidden file
 };
+/** TESERAE.PRG and READ_ME.TXT, as they were on the floppy. */
+const ORIGINAL_BYTES = 46252 + 3980;
 const READER = { x: 8, y: 13, w: 304, h: 184 };
 const ABOUT = { x: 24, y: 11, w: 272, h: 186 };
 const CREDITS = [['Code', 'Ste B'], ['Graphics', 'The Outrunner (Nick)'], ['Font', 'Spaz'], ['Music', 'Mad Max (Jochen Hippel)']];
@@ -43,7 +46,7 @@ const BEE = [
 
 interface Box { x: number; y: number; w: number; h: number }
 const inside = (b: Box, x: number, y: number) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;
-const iconBox = (i: Item): Box => ({ x: FILES[i].x - 4, y: FILES[i].y - 2, w: FILES[i].name.length * 8 + 8, h: 44 });
+const iconBox = (i: Item): Box => ({ x: FILES[i].x - 4, y: FILES[i].y - 2, w: textWidth(FILES[i].name) + 8, h: 44 });
 /** The reader's scroll bar: an arrow at each end, and a track between them. */
 const BAR = { x: READER.x + READER.w - 11, w: 11, up: READER.y + 13, track: READER.y + 24, h: READER.h - 36, down: READER.y + READER.h - 12 };
 /** A held arrow waits a moment, then repeats. Both are in frames. */
@@ -181,7 +184,7 @@ export class Desktop {
     if (this.ignoreClick) { this.ignoreClick = false; return; } // it began on the scroll bar
     if (this.view === 'reader') { if (inside(closeBox(READER), x, y) || !inside(READER, x, y)) this.view = 'files'; return; }
     if (this.view === 'about' || this.view === 'rainchild') { // a link leaves the box open
-      const link = ABOUT_LINKS[this.view].find(({ text, at }) => inside({ x: ABOUT.x + ((ABOUT.w - text.length * 8) >> 1), y: ABOUT.y + at - 2, w: text.length * 8, h: 12 }, x, y));
+      const link = ABOUT_LINKS[this.view].find(({ text, at }) => inside({ x: centre(textWidth(text), ABOUT), y: ABOUT.y + at - 2, w: textWidth(text), h: 12 }, x, y));
       if (link) return link.does;
     }
     if (this.view === 'about' || this.view === 'rainchild' || this.view === 'notice') { this.view = 'files'; return; }
@@ -213,7 +216,7 @@ export class Desktop {
       else if (code === 'ArrowLeft' || code === 'ArrowRight') {
         this.menu = (this.menu + (code === 'ArrowRight' ? 1 : MENUS.length - 1)) % MENUS.length;
         this.entry = step(MENUS[this.menu], -1, 1);
-      } else if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') return { used: true, action: this.choose(this.entry) };
+      } else if (isEnter(code) || code === 'Space') return { used: true, action: this.choose(this.entry) };
       else return { used: false };
       return used;
     }
@@ -222,7 +225,7 @@ export class Desktop {
       else if (code === 'ArrowUp') this.scrollBy(-1);
       else if (code === 'PageDown' || (code === 'Space' && this.view === 'reader')) this.scrollBy(ROWS - 1);
       else if (code === 'PageUp') this.scrollBy(1 - ROWS);
-      else if (code === 'Enter' || code === 'NumpadEnter') { this.view = 'files'; this.release(); }
+      else if (isEnter(code)) { this.view = 'files'; this.release(); }
       else return { used: false };
       return used;
     }
@@ -234,7 +237,7 @@ export class Desktop {
       else { this.view = 'menu'; this.menu = 0; this.entry = 0; }
       return used;
     }
-    if (code === 'Enter' || code === 'NumpadEnter') return { used: true, action: this.open() };
+    if (isEnter(code)) return { used: true, action: this.open() };
     return { used: false };
   }
   open(item: Item = this.selected): Action {
@@ -254,23 +257,23 @@ export class Desktop {
     p.rect(0, 10, WIDTH, 1, BLACK);
     MENUS.forEach((m, i) => {
       const open = this.view === 'menu' && i === this.menu;
-      if (open) p.rect(m.x - 4, 0, m.title.length * 8 + 8, 10, BLACK);
+      if (open) p.rect(m.x - 4, 0, textWidth(m.title) + 8, 10, BLACK);
       p.text(m.title, m.x, 2, open ? WHITE : BLACK);
     });
 
-    this.disk(p, 18, 26, 'A');
-    this.disk(p, 18, 74, 'B');
-    this.trash(p, 20, 152);
+    this.drawDisk(p, 18, 26, 'A');
+    this.drawDisk(p, 18, 74, 'B');
+    this.drawTrash(p, 20, 152);
 
     p.window(WINDOW, 'A:\\');
-    p.text(`${50232 + (this.hiddenFiles ? this.hiddenBytes : 0)} bytes used in ${this.items.length} items`, WINDOW.x + 8, WINDOW.y + 16);
+    p.text(`${ORIGINAL_BYTES + (this.hiddenFiles ? this.hiddenBytes : 0)} bytes used in ${this.items.length} items`, WINDOW.x + 8, WINDOW.y + 16);
     p.rect(WINDOW.x, WINDOW.y + 26, WINDOW.w, 1, BLACK);
-    for (const item of this.items) this.file(p, item);
+    for (const item of this.items) this.drawFile(p, item);
 
     if (this.view === 'menu') this.drawMenu(p);
-    if (this.view === 'reader') this.reader(p);
-    if (this.view === 'about') this.about(p);
-    if (this.view === 'rainchild') this.rainchild(p);
+    if (this.view === 'reader') this.drawReader(p);
+    if (this.view === 'about') this.drawAbout(p);
+    if (this.view === 'rainchild') this.drawRainchild(p);
     if (this.view === 'notice') this.drawNotice(p);
     this.drawPointer(p);
     this.drawBorder(p);
@@ -278,11 +281,11 @@ export class Desktop {
   /** Colour 0, white on the desktop, from the last line down. */
   drawBorder(p: Paint) { p.rect(0, DESK_HEIGHT, WIDTH, HEIGHT - DESK_HEIGHT, WHITE); }
 
-  private file(p: Paint, item: Item) {
+  private drawFile(p: Paint, item: Item) {
     const { x, y, name } = FILES[item], on = this.selected === item && this.view === 'files';
     const ink = on ? WHITE : BLACK, paper = on ? BLACK : WHITE;
     // The outline stays black when selected, so every icon keeps its size.
-    const wide = name.length * 8, ix = x + ((wide - 32) >> 1);
+    const wide = textWidth(name), ix = x + ((wide - 32) >> 1);
     p.box(ix, y, 32, 26, paper);
     if (item === 'game') { // a program: a window with a textured bar, and the logo's T
       for (let j = 0; j < 4; j++) for (let i = j & 1; i < 30; i += 2) p.rect(ix + 1 + i, y + 1 + j, 1, 1, ink);
@@ -293,7 +296,7 @@ export class Desktop {
     p.rect(x, y + 30, wide, 10, on ? BLACK : WHITE);
     p.text(name, x, y + 32, on ? WHITE : BLACK);
   }
-  private disk(p: Paint, x: number, y: number, letter: string) {
+  private drawDisk(p: Paint, x: number, y: number, letter: string) {
     // A stack of disks, seen from the front and a little to the right.
     for (let back = 5; back >= 0; back--) p.box(x - 1 + back * 2, y + 6 - back * 2, 22, 21);
     p.rect(x + 4, y + 7, 12, 6, BLACK);
@@ -304,7 +307,7 @@ export class Desktop {
     p.rect(x - 14, y + 28, 56, 10, WHITE);
     p.text(`DISK ${letter}`, x - 14, y + 30);
   }
-  private trash(p: Paint, x: number, y: number) {
+  private drawTrash(p: Paint, x: number, y: number) {
     // A round bin, lit from the left, with its lid on.
     const cx = x + 12;
     p.oval(cx, y + 25, 10, 3);
@@ -319,7 +322,7 @@ export class Desktop {
     p.rect(x - 10, y + 30, 44, 10, WHITE);
     p.text('TRASH', x - 9, y + 32);
   }
-  private reader(p: Paint) {
+  private drawReader(p: Paint) {
     const b = READER;
     p.window(b, FILES[this.reading].name);
     for (let i = 0; i < ROWS; i++) p.text(this.lines[this.scroll + i] ?? '', b.x + 6, b.y + 18 + i * 8);
@@ -344,50 +347,48 @@ export class Desktop {
     });
   }
   /** A box with a double edge, and an OK button at the bottom. */
-  private dialog(p: Paint, { x, y, w, h }: Box) {
+  private drawDialog(p: Paint, { x, y, w, h }: Box) {
     p.box(x, y, w, h);
     p.box(x + 2, y + 2, w - 4, h - 4);
     for (let i = 0; i < 3; i++) p.box(x + (w >> 1) - 25 + i, y + h - 28 + i, 50 - 2 * i, 18 - 2 * i); // thick, as on an ST's default button
     p.text('OK', x + (w >> 1) - 8, y + h - 22);
   }
   /** The original's lettering on the blue bar from the game's lower border, and the box's links. */
-  private banner(p: Paint, { x, y, w }: Box, box: AboutBox) {
+  private drawBanner(p: Paint, area: Box, box: AboutBox) {
+    const { x, y, w } = area;
     p.rect(x + 3, y + 3, w - 6, 36, BLACK);
     BLUES.forEach((c, i) => p.rect(x + 3, y + 7 + i * 2, w - 6, 2, rgba(c)));
     const art = this.titles[box];
-    p.art(art, x + ((w - art.w) >> 1), y + 4);
+    p.art(art, centre(art.w, area), y + 4);
     for (const { text, at } of ABOUT_LINKS[box]) {
-      const left = x + ((w - text.length * 8) >> 1);
-      p.text(text, left, y + at, LINK_BLUE);
-      p.rect(left, y + at + 9, text.length * 8, 1, LINK_BLUE);
+      p.centred(text, area, at, LINK_BLUE);
+      p.rect(centre(textWidth(text), area), y + at + 9, textWidth(text), 1, LINK_BLUE);
     }
   }
-  private rainchild(p: Paint) {
-    const { x, y, w } = ABOUT;
-    this.dialog(p, ABOUT);
-    this.banner(p, ABOUT, 'rainchild');
-    RAINCHILD.forEach((s, i) => p.text(s, x + ((w - s.length * 8) >> 1), y + 42 + i * 10));
-    if (this.version) p.text(`v${this.version}`, x + 8, y + ABOUT.h - 22);
+  private drawRainchild(p: Paint) {
+    this.drawDialog(p, ABOUT);
+    this.drawBanner(p, ABOUT, 'rainchild');
+    RAINCHILD.forEach((s, i) => p.centred(s, ABOUT, 42 + i * 10));
+    if (this.version) p.text(`v${this.version}`, ABOUT.x + 8, ABOUT.y + ABOUT.h - 22);
   }
   private drawNotice(p: Paint) {
-    this.dialog(p, NOTICE);
-    this.noticeText.forEach((s, i) => p.text(s, NOTICE.x + ((NOTICE.w - s.length * 8) >> 1), NOTICE.y + 14 + i * 11));
+    this.drawDialog(p, NOTICE);
+    this.noticeText.forEach((s, i) => p.centred(s, NOTICE, 14 + i * 11));
   }
-  private about(p: Paint) {
+  private drawAbout(p: Paint) {
     const { x, y, w } = ABOUT;
-    const centred = (s: string, at: number) => p.text(s, x + ((w - s.length * 8) >> 1), y + at);
     const rule = (at: number) => p.rect(x + 8, y + at, w - 16, 1, BLACK);
-    this.dialog(p, ABOUT);
-    this.banner(p, ABOUT, 'about');
+    this.drawDialog(p, ABOUT);
+    this.drawBanner(p, ABOUT, 'about');
 
-    centred('The Albanian Sausage Corporation', 43);
-    centred('1992', 54);
+    p.centred('The Albanian Sausage Corporation', ABOUT, 43);
+    p.centred('1992', ABOUT, 54);
     rule(67);
     CREDITS.forEach(([job, name], i) => { p.text(job, x + 8, y + 73 + i * 10); p.text(name, x + 80, y + 73 + i * 10); });
     rule(115);
     p.text('High score', x + 8, y + 121);
     const { best } = this;
-    p.text(best, x + w - 8 - best.length * 8, y + 121);
+    p.text(best, x + w - 8 - textWidth(best), y + 121);
     rule(133);
   }
   drawPointer(p: Paint) {

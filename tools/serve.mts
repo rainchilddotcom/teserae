@@ -10,7 +10,7 @@ import { installFiles, installable, webCopy } from './install.mts';
 
 // A port of its own, or the offline helper would keep serving old pages at the usual one.
 const web = process.argv.includes('--web') ? webCopy(buildPage()) : undefined, PORT = web ? 8093 : 8092;
-const files = web ?? installFiles;
+const files = web ?? installFiles();
 const TYPES: Record<string, string> = { png: 'image/png', json: 'application/json', js: 'text/javascript', html: 'text/html; charset=utf-8' };
 const HOST = process.argv.find((a) => a.startsWith('--host='))?.slice(7) || 'localhost';
 createServer((req, res) => {

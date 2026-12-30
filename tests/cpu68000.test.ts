@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Cpu68000 } from '../tools/oracle/cpu68000.ts';
 
-const flags = (c: Cpu68000) => ['x', 'n', 'z', 'v', 'c'].filter((f) => (c as any)[f]).join('');
+const flags = (c: Cpu68000) => (['x', 'n', 'z', 'v', 'c'] as const).filter((f) => c[f]).join('');
 
 /** Runs machine code at $1000 with a flat 64 KB memory. */
 function run(code: number[], set: (c: Cpu68000, mem: DataView) => void = () => {}, steps = 1) {
