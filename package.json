@@ -1,5 +1,6 @@
 {
   "name": "teserae",
+  "version": "0.9.0",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
   "engines": { "node": ">=22.18" },
@@ -7,6 +8,7 @@
     "start": "node --disable-warning=ExperimentalWarning --watch tools/serve.mts",
     "build": "node --disable-warning=ExperimentalWarning tools/build.mts",
     "test": "node --disable-warning=ExperimentalWarning --test \"tests/*.test.ts\"",
+    "types": "npx --yes --package typescript@6.0.3 tsc",
     "notes": "node --disable-warning=ExperimentalWarning tools/notes.mts",
     "capture": "node tools/oracle/capture.ts"
   }

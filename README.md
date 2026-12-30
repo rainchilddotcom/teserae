@@ -78,6 +78,7 @@ npm start          # play at http://localhost:8092, rebuilt on every visit (tool
 npm start -- --web # play the finished web copy at http://localhost:8093, as it will be on a website
 npm run build      # write dist/teserae.html, and dist/web/ to put on a website
 npm test           # run every test, about 20 seconds
+npm run types      # check the types; the first time, this downloads the TypeScript compiler
 npm run notes      # redraw the sticky notes, after changing their words in tools/notes.mts (Windows only)
 npm run capture    # play the original and save screenshots to captures/
 ```
@@ -89,6 +90,27 @@ node tools/depack_atomik.js
 node tools/depack_ice.js
 node tools/analyze_prg.js
 ```
+
+## Making a release
+
+GitHub tests every push. Pushing a version tag also puts that version on the game's page and offers it as a download. The number is shown under **Desk → About Rainchild**.
+
+```
+npm version 1.0.0-rc.1   # a trial release; it goes on the page too
+npm version 1.0.0        # a release
+git push --follow-tags
+```
+
+`npm version` changes `package.json`, commits it and makes the tag, so commit everything else first. After 1.0.0 the numbers mean:
+
+- **2.0.0:** the game plays differently by default
+- **1.1.0:** something new
+- **1.0.1:** something fixed
+
+The repository needs setting up once, after it is made public:
+
+1. **Settings → Pages → Source:** choose **GitHub Actions**.
+2. **Settings → Environments → github-pages:** under deployment branches and tags, add a **tag** rule, `v*`. Otherwise GitHub may only accept releases from the main branch.
 
 ## What is where
 
@@ -102,6 +124,7 @@ node tools/analyze_prg.js
 | `tests/` | Tests, including the side-by-side comparison |
 | `tools/oracle/` | The interpreter. `cpu68000.ts` is reusable elsewhere |
 | `tools/` | Unpackers, disassembler, asset tools and the page builder |
+| `.github/workflows/` | What GitHub does for each push and each release |
 | `original/` | The 1992 release, untouched |
 | `assets/`, `disasm/` | Data and code extracted from it |
 | [REIMPLEMENTATION_SPEC.md](REIMPLEMENTATION_SPEC.md) | What is being built, exactly |

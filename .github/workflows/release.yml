@@ -1,0 +1,89 @@
+# Pushing a version tag, such as v1.0.0, tests that version, puts it on GitHub Pages
+# and offers it as a download. The README says how to make one.
+name: Release
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+# One at a time, and never stop one halfway.
+concurrency:
+  group: release
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Check that the tag matches the version in package.json
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but package.json says $version. Use npm version to make the tag."
+            exit 1
+          fi
+      - run: npm run build
+      - name: Zip the web copy
+        run: |
+          mkdir dist/teserae
+          cp dist/web/* LICENSE dist/teserae/
+          cd dist
+          python3 -m zipfile -c teserae-web.zip teserae/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/web
+      - uses: actions/upload-artifact@v7
+        with:
+          name: downloads
+          path: |
+            dist/teserae.html
+            dist/teserae-web.zip
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
+
+  downloads:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: downloads
+      - name: Create the release
+        run: |
+          cat > notes.md <<'END'
+          **To play offline,** download `teserae.html` and open it in a browser. It is the whole game in one file.
+
+          **To put it on your own website,** download `teserae-web.zip` and upload the `teserae` folder inside it.
+          END
+          kind=--latest
+          case "$GITHUB_REF_NAME" in *-*) kind=--prerelease ;; esac
+          gh release create "$GITHUB_REF_NAME" teserae.html teserae-web.zip --verify-tag --title "Teserae ${GITHUB_REF_NAME#v}" --notes-file notes.md --generate-notes "$kind"

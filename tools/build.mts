@@ -56,9 +56,10 @@ export function buildPage(): string {
   const assets = Object.fromEntries(Object.entries(loadAssets()).map(([name, a]) =>
     [name, [kind(a), Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64')]]));
   const readme = readFileSync(new URL('original/Read_me.txt', root), 'latin1');
+  const { version } = JSON.parse(readFileSync(new URL('package.json', root), 'utf8')) as { version: string };
   tune ??= { gzip: gzipSync(dumpTune(), { level: 9 }).toString('base64'), loopTo: TUNE_START };
   const inScript = (s: string) => s.replace(/<\/(script)/gi, '<\\/$1');
-  const data = inScript(JSON.stringify({ readme, assets, tune })), code = inScript(bundle(new URL('src/shell/main.ts', root)));
+  const data = inScript(JSON.stringify({ version, readme, assets, tune })), code = inScript(bundle(new URL('src/shell/main.ts', root)));
   return readFileSync(new URL('src/index.html', root), 'utf8').replace('%STYLE%', articleStyle).replace('%NOTE_START%', () => words('start')).replace('%NOTE_PAUSED%', () => words('paused')).replace('%NOTE_RECORD%', () => words('record')).replace('%ARTICLE%', buildArticle)
     .replace('%DATA%', () => data).replace('%CODE%', () => code);
 }

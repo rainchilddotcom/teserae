@@ -99,6 +99,8 @@ export class Desktop {
   private ignoreClick = false;
   /** For the About box. Undefined when scores are not being saved. */
   highScore: number | undefined;
+  /** For the About Rainchild box. The page sets it. */
+  version = '';
   pointer = { x: 160, y: 120, seen: false };
   private readonly documents: { readme: string[]; scroller: string[] };
   private readonly hiddenBytes: number;
@@ -361,6 +363,7 @@ export class Desktop {
     this.dialog(p, ABOUT);
     this.banner(p, ABOUT, 'rainchild');
     RAINCHILD.forEach((s, i) => p.text(s, x + ((w - s.length * 8) >> 1), y + 42 + i * 10));
+    if (this.version) p.text(`v${this.version}`, x + 8, y + ABOUT.h - 22);
   }
   private drawNotice(p: Paint) {
     this.dialog(p, NOTICE);

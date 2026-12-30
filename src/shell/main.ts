@@ -21,12 +21,12 @@ async function gunzip(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
 }
 function unpack() {
   const data = JSON.parse($('data').textContent!) as {
-    readme: string; assets: Record<string, [keyof typeof KINDS, string]>; tune: { gzip: string; loopTo: number };
+    version: string; readme: string; assets: Record<string, [keyof typeof KINDS, string]>; tune: { gzip: string; loopTo: number };
   };
   const assets = Object.fromEntries(Object.entries(data.assets).map(([name, [kind, text]]) => {
     return [name, new KINDS[kind](fromBase64(text).buffer)];
   }));
-  return { assets: assets as unknown as Assets, readme: data.readme, tune: data.tune };
+  return { assets: assets as unknown as Assets, readme: data.readme, tune: data.tune, version: data.version };
 }
 
 /** Like the ST's Random(), seeded from a counter running at 200 Hz. */
@@ -35,7 +35,7 @@ function seed(): number {
   return ((ticks << 16) + ticks) >>> 0;
 }
 
-const { assets, readme, tune } = unpack();
+const { assets, readme, tune, version } = unpack();
 /** The page's heading, for each step of its glint. */
 const headings = new Map(LIGHTS.map((lit) => {
   const { pixels, w, h } = marble(assets, lit);
@@ -48,6 +48,7 @@ function storage(): Storage | undefined {
   try { return localStorage; } catch { return undefined; }
 }
 const machine = new Machine(assets, readme, seed, new Memory(storage()));
+machine.desktop.version = version;
 const speaker = new Speaker(gunzip(fromBase64(tune.gzip)), tune.loopTo);
 const canvas = $<HTMLCanvasElement>('screen'), mask = $<HTMLCanvasElement>('mask'), glow = $<HTMLCanvasElement>('glow'), monitor = $('monitor');
 // Every pixel is worked out here and copied over, so ask for canvases that suit that. Leave

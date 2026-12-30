@@ -182,3 +182,11 @@ test('everything fits: menus on the desktop, and text in its boxes', () => {
   assert.equal(seen.length, 3);
   for (const line of seen.flat()) assert.ok(line.length <= DIALOG_COLUMNS, line);
 });
+
+test('the About Rainchild box shows the version, clear of the OK button', () => {
+  const shown = (version: string) => { const { m } = desk(); m.desktop.version = version; m.desktop.view = 'rainchild'; m.frame(); return m.pixels.slice(); };
+  const none = shown(''), long = shown('10.10.10-rc');
+  const changed = [...none.keys()].filter((i) => none[i] !== long[i]).map((i) => i % 320);
+  assert.ok(changed.length > 100);
+  assert.ok(Math.max(...changed) < 135, 'the button starts at 135');
+});
