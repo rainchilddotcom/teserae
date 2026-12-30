@@ -7,6 +7,8 @@
 import { readFileSync } from 'node:fs';
 import { PLAIN } from '../src/article/plain.ts';
 import type { Plain } from '../src/article/plain.ts';
+import { readWork } from './tokens.mts';
+import type { Work } from './tokens.mts';
 
 const root = new URL('../', import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), 'utf8').replace(/\r/g, '');
@@ -109,7 +111,30 @@ ${marked}
 </div>`;
 }
 
+/** The AI tokens spent on each piece of work. The notes appear with CSS alone: see .spent in article.css. */
+function tokenChart(work: Work[]): string {
+  const most = Math.max(...work.map((w) => w.written));
+  // The dates are read as written, or they would change with the time zone of the computer that builds the page.
+  const day = (w: Work) => new Date(`${w.date.slice(0, 10)}T00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const row = (w: Work, i: number) => `<li><button type="button" aria-describedby="spent${i}"><span class="job">${escape(w.title)}</span> <span class="track"><span class="bar" style="width:${(w.written / most * 100).toFixed(2)}%"></span></span> <span class="count">${count(w.written)}</span></button>
+<div class="tip" id="spent${i}"><b>${day(w)}</b>${w.commit ? `, commit ${w.commit}` : w.soFar ? ', so far' : ''}<br>${escape(w.note)}</div></li>`;
+  const group = (by: Work['by'], name: string) => `<p class="tool">${name}</p>
+<ol class="${by}">
+${work.map((w, i) => (w.by === by ? row(w, i) : '')).filter(Boolean).join('\n')}
+</ol>`;
+  return `<div class="spent">
+${group('agy', 'Antigravity: taking it apart')}
+${group('claude', 'Claude Code: putting it back together')}
+</div>`;
+}
+const count = (n: number) => n.toLocaleString('en');
+
 export function buildArticle(): string {
+  const work = readWork(), sum = (what: 'written' | 'read') => work.reduce((n, w) => n + w[what], 0);
+  const million = (n: number, places: number) => `${(n / 1e6).toFixed(places)} million`;
+  const tokens: Record<string, string> = {
+    chart: tokenChart(work), written: million(sum('written'), 2), read: million(sum('read'), 0), ratio: count(Math.round(sum('read') / sum('written'))),
+  };
   let page = read('src/article/article.html')
     .replace(/\{\{asm ([^}]+)\}\}/g, (_, ranges: string) => figure('68000, 1992', asm(ranges), /;.*$/gm))
     .replace(/\{\{ts (.+?) ?\}\}(?=<\/div>)/g, (_, spec: string) => figure('TypeScript', ts(spec), /\/\*\*[\s\S]*?\*\/|\/\/.*$/gm));
@@ -117,6 +142,7 @@ export function buildArticle(): string {
   page = page.replace(/<div class="pair">[\s\S]*?<\/div>/g, (pair) => explained(pair, PLAIN[pairs++]));
   if (pairs !== PLAIN.length) throw new Error('article: src/article/plain.ts does not match the listings');
   page = page.replace(/\{\{file (\S+) (\S+)\}\}/g, (_, name: string, type: string) => `data:${type};base64,${readFileSync(new URL(`original/${name}`, root)).toString('base64')}`);
+  page = page.replace(/\{\{tokens (\w+)\}\}/g, (_, name: string) => tokens[name]);
   if (page.includes('{{')) throw new Error('article: a listing was not filled in');
   return page;
 }

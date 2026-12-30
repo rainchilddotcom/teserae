@@ -13,6 +13,7 @@
     "test": "node --disable-warning=ExperimentalWarning --test \"tests/*.test.ts\"",
     "types": "npx --yes --package typescript@6.0.3 tsc",
     "notes": "node --disable-warning=ExperimentalWarning tools/notes.mts",
+    "tokens": "node --disable-warning=ExperimentalWarning tools/tokens.mts",
     "capture": "node --disable-warning=ExperimentalWarning tools/oracle/capture.ts"
   }
 }

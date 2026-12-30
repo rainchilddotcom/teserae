@@ -29,6 +29,8 @@ test('the page opens in a browser, its links work from the keyboard, and the gam
 
   await browser.open(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
   await reach('desktop');
+  assert.match(await browser.ask(`document.querySelector('.warning').innerText`), /epilepsy/);
+  assert.ok(await browser.ask(`document.querySelector('.warning').checkVisibility()`), 'the warning shows before anything flashes');
 
   await browser.ask(`followed = 0; for (const a of document.querySelectorAll('#controls a')) a.addEventListener('click', (e) => { e.preventDefault(); followed++; })`);
   const links = await browser.ask(`document.querySelectorAll('#controls a').length`);

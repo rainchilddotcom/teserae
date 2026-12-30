@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Machine } from '../src/shell/machine.ts';
 import { buildArticle } from '../tools/article.mts';
+import { readWork } from '../tools/tokens.mts';
 import { newMachine, playing, press, run } from './helpers.ts';
 
 const picture = (m: Machine) => Buffer.from(m.pixels.buffer).toString('latin1');
@@ -59,7 +60,7 @@ test('a game paused with P is still paused afterwards', () => {
 test('the article is always left exactly where it was opened, whichever way', () => {
   const page = buildArticle();
   assert.equal(page.match(/<a href="#" class="back">Back to previous page</g)!.length, 2, 'at the top and the bottom');
-  assert.doesNotMatch(page, /desktop/i, 'nothing in it gives the game away');
+  assert.doesNotMatch(page, /desktop|boss/i, 'nothing in it gives the game away');
   const m = playing();
   run(m, 100);
   m.game!.score = 1234;
@@ -84,6 +85,26 @@ test('the article: listings filled in, tags balanced, links that lead somewhere'
   }
   assert.equal(page.match(/<details class="plain">/g)!.length, 6);
   for (const [, id] of page.matchAll(/href="#(\w+)"/g)) assert.ok(page.includes(`id="${id}"`), id);
+});
+
+test('quotes and dashes are the plain ones from the keyboard', () => {
+  const root = new URL('../', import.meta.url), names = ['README.md', 'RELEASING.md', 'SPEC.md', 'REIMPLEMENTATION_SPEC.md'];
+  for (const name of readdirSync(new URL('src', root), { recursive: true }).map(String)) if (/\.(ts|js|json|html|css|svg)$/.test(name)) names.push(`src/${name}`);
+  assert.ok(names.length > 20);
+  // Curly quotes, the long dashes, the minus sign and the ellipsis.
+  for (const name of names) assert.doesNotMatch(readFileSync(new URL(name.replaceAll('\\', '/'), root), 'utf8'), /[\u2018-\u201f\u2010-\u2015\u2212\u2026\u00a0]/, name);
+});
+
+test('the chart of tokens has a bar and a note for every piece of work, in order', () => {
+  const page = buildArticle(), work = readWork();
+  const bars = [...page.matchAll(/class="bar" style="width:([\d.]+)%"/g)].map((m) => Number(m[1]));
+  assert.equal(bars.length, work.length);
+  assert.equal(Math.max(...bars), 100);
+  work.forEach((w, i) => {
+    assert.ok(w.written > 0 && w.read > 0 && w.title, w.title);
+    if (i) assert.ok(Date.parse(w.date) > Date.parse(work[i - 1].date), `${w.title} is out of order`);
+    assert.ok(page.includes(`aria-describedby="spent${i}"`) && page.includes(`id="spent${i}"`));
+  });
 });
 
 test('the article offers the original files, byte for byte', () => {

@@ -7,9 +7,17 @@ body { display: grid; place-items: center; }
 #intro { color: #c4c4c4; font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
 #intro h1 { margin: 0; }
 #intro p { margin: 10px 0; }
-#intro button { font: inherit; color: #000; background: #fff; border: 0; padding: 7px 14px; cursor: pointer; }
-#intro #install { color: #ffd34d; background: none; padding: 0; text-decoration: underline; }
-#intro button:hover { background: #ffd34d; }
+#intro .warning b { color: #ffd34d; }
+/* The fade behind the game's scrolling message, in its own blues. It stops short of the brightest, to keep the words easy to read. */
+.above #intro, #game.beside::before { background: linear-gradient(#000, #000024, #000049, #00006d, #000092, #00006d, #000049, #000024, #000); }
+/* Beside the monitor, it runs right across the page, behind both. */
+#game.beside { isolation: isolate; }
+#game.beside::before { content: ""; position: fixed; z-index: -1; inset: max(0px, 50vh - 260px) 0; }
+#intro button { font: inherit; color: #fff; background: none; border: 0; padding: 0; cursor: pointer; }
+#intro #install { color: #ffd34d; text-decoration: underline; }
+/* One of the ST's function keys: see #extras. */
+#intro #story { position: relative; z-index: 0; font-weight: 600; font-size: 14px; padding: 9px 20px 13px; white-space: nowrap; }
+#intro #story:hover { color: #ffd34d; }
 #intro button:focus-visible { outline: 2px solid #ffb000; outline-offset: 3px; }
 .above #intro {
   box-sizing: border-box;
@@ -22,17 +30,26 @@ body { display: grid; place-items: center; }
   justify-content: center;
 }
 .above #intro p { margin: 0; font-size: 14px; line-height: 1.35; }
-.above #intro h1, .above #intro #story { grid-row: 1 / span 2; }
+.above #intro .warning { margin: 5px 0; }
+.above #intro h1, .above #intro #story { grid-row: 1 / span 3; }
 .above #logo { width: 160px; }
 .above #intro #story { grid-column: 3; }
 @media (max-width: 700px) {
-  .above #intro { grid-template-columns: 1fr auto; padding: 8px 12px; }
+  .above #intro { grid-template-columns: 1fr auto; gap: 4px 12px; padding: 8px 12px; }
   .above #intro h1, .above #intro #story { grid-row: 1; grid-column: auto; }
   .above #intro p { grid-column: 1 / -1; }
   .above #intro .keys { display: none; }
   .above #logo { width: 130px; }
 }
-@media (max-height: 480px) { .above #intro p { display: none; } }
+@media (max-width: 350px) { .above #logo { width: 105px; } }
+/* Beside the monitor on a phone held sideways, everything has to fit in very little height. */
+@media (max-height: 400px) {
+  .beside #intro p { margin: 6px 0; font-size: 13px; line-height: 1.35; }
+  .beside #logo { width: 200px; }
+}
+@media (max-height: 320px) { .beside #intro p:not(.warning, .keys) { display: none; } }
+/* However short the window, the warning stays. */
+@media (max-height: 480px) { .above #intro p:not(.warning) { display: none; } }
 .touch-only, .touch .mouse-only { display: none; }
 .touch .touch-only { display: inline; }
 /* Thumbs reach better with the phone sideways. */
@@ -104,7 +121,7 @@ body { display: grid; place-items: center; }
 #extras [data-tap=KeyM] { flex: 0 0 62px; }
 /* The ST's function keys were grey and slanted. */
 #pad #extras button { font-size: 14px; position: relative; z-index: 0; color: #fff; background: none; box-shadow: none; }
-#extras button::before {
+#extras button::before, #story::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -114,8 +131,8 @@ body { display: grid; place-items: center; }
   background: linear-gradient(#77736a, #625e56);
   box-shadow: inset 0 1px 1px #fff6, 0 4px 0 #3b3833;
 }
-#extras :is(button:active, .pressed) { transform: translateY(3px); }
-#extras :is(button:active, .pressed)::before { box-shadow: inset 0 1px 3px #0006, 0 1px 0 #3b3833; }
+#story:active, #extras :is(button:active, .pressed) { transform: translateY(3px); }
+#story:active::before, #extras :is(button:active, .pressed)::before { box-shadow: inset 0 1px 3px #0006, 0 1px 0 #3b3833; }
 #pad button:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
 .sides #moves { width: calc(100% - 16px); max-width: 210px; align-self: end; margin-bottom: 14px; }
 .sides #turn { width: min(100% - 16px, 140px); height: auto; aspect-ratio: 1; align-self: end; margin-bottom: 26px; }

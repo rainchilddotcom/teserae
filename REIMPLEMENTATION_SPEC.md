@@ -91,7 +91,7 @@ Allow guard space after line 239, since the original buffers are 281 lines long.
 |---|---|
 | 0 | Falling piece, next piece, score, level, logo (y ≥ 201), a little frame art |
 | 1 | Settled blocks, frame art; scroller (y ≥ 205) |
-| 2 | Wallpaper (y 0–191); scroller |
+| 2 | Wallpaper (y 0-191); scroller |
 | 3 | Frame art; scroller |
 
 ---
@@ -156,10 +156,10 @@ Losing window focus sets `lastKey = 0`. **[choice]**
 ### 5.1 Board
 
 - 12 columns × 21 rows, one byte per cell, addressed linearly as `row * 12 + col`.
-- Columns 0 and 11 of rows 0–19 are walls (1). Row 20 is all 1 (the floor).
-- **Row −1 also exists** (at `0x39a4`), with walls at columns 0 and 11.
-- Playable cells are columns 1–10, rows 0–19.
-- Do not bounds-check columns. `xpos` ranges from −1 to 9, and index arithmetic may wrap into the neighbouring row, which lands on a wall as in the original.
+- Columns 0 and 11 of rows 0-19 are walls (1). Row 20 is all 1 (the floor).
+- **Row -1 also exists** (at `0x39a4`), with walls at columns 0 and 11.
+- Playable cells are columns 1-10, rows 0-19.
+- Do not bounds-check columns. `xpos` ranges from -1 to 9, and index arithmetic may wrap into the neighbouring row, which lands on a wall as in the original.
 
 ### 5.2 Shapes
 
@@ -277,7 +277,7 @@ Check rows `ypos` to `ypos + 3`, top to bottom, stopping before row 20. At the f
 
 1. Add `10 + 5 * level` to `score` and `levelok`. Add 1 to `gotatet`.
 2. Board: copy rows `R-1` down to 0 onto the row below each. Row 0 is not cleared.
-3. Pixels, plane 1, both buffers: for source line `s` from `16 + 8*R - 1` **down to 23**, copy x 104–183 from line `s` to line `s + 8`.
+3. Pixels, plane 1, both buffers: for source line `s` from `16 + 8*R - 1` **down to 23**, copy x 104-183 from line `s` to line `s + 8`.
 4. Return. Each call handles one row at most.
 
 The copy stops at line 23, so at the top of the well the pixels and the board can disagree slightly. Keep that.
@@ -286,7 +286,7 @@ The copy stops at line 23, so at the top of the well the pixels and the board ca
 
 | | |
 |---|---|
-| Line | 15, 20, 25, 30, 35, 40 points on levels 1–6 |
+| Line | 15, 20, 25, 30, 35, 40 points on levels 1-6 |
 | Four lines with one piece | 80 extra |
 | Next level | when `levelok >= 1000`; then `levelok = 0` (any excess is lost) |
 | Highest level | 6 |
@@ -356,7 +356,7 @@ Each section has a short story, the original 68000 code, and the matching TypeSc
 
 Run in this order every game frame, including when paused or after game over. All draw into `invis`.
 
-### 7.1 Wallpaper (`stars`, `animat`): plane 2, lines 0–191
+### 7.1 Wallpaper (`stars`, `animat`): plane 2, lines 0-191
 
 Position:
 
@@ -384,14 +384,14 @@ Source tile, 32×32, one plane: `piccy1` pixels at line `(picnum & 4) * 8`, byte
 
 **Pick the source tile only on those once-every-8-frames updates, and reuse it in between.** `picnum` can change between updates, so the new colour appears one frame before the new pattern.
 
-Draw: rotate each 32-bit row right by `X & 31`. Tile row `r` goes to lines `((r + Y) & 31) + 32k` for `k` = 0–5, repeated 10 times across. **Overwrite** plane 2.
+Draw: rotate each 32-bit row right by `X & 31`. Tile row `r` goes to lines `((r + Y) & 31) + 32k` for `k` = 0-5, repeated 10 times across. **Overwrite** plane 2.
 
-### 7.2 Scroller (`scroller`): planes 1–3, lines 205–237
+### 7.2 Scroller (`scroller`): planes 1-3, lines 205-237
 
-1. For 33 lines, move planes 1–3 of `invis` left by 16 pixels, leaving plane 0 alone. Word groups 0–18 take the value of the group to their right.
-2. In the last word group, for the 32 lines 205–236, copy the **right** byte of planes 1–3 in `visscrn` to the **left** byte in `invis`.
+1. For 33 lines, move planes 1-3 of `invis` left by 16 pixels, leaving plane 0 alone. Word groups 0-18 take the value of the group to their right.
+2. In the last word group, for the 32 lines 205-236, copy the **right** byte of planes 1-3 in `visscrn` to the **left** byte in `invis`.
 3. If `lettpos == 0`, fetch the next glyph.
-4. Write the glyph's 8-pixel column `lettpos` into the **right** byte of planes 1–3 of the last group, for 32 lines.
+4. Write the glyph's 8-pixel column `lettpos` into the **right** byte of planes 1-3 of the last group, for 32 lines.
 5. `lettpos = (lettpos + 1) & 3`.
 
 The text moves 8 pixels per frame. `font.bin` holds 512 bytes per glyph: 4 columns × 32 rows × 4 bytes, one byte per plane. Skip the plane 0 byte.
@@ -404,10 +404,10 @@ Character to glyph:
 - anything giving a negative number is skipped without using time
 - `0xff` ends the text and restarts it.
 
-### 7.3 Logo (`bytebend`): plane 0, lines 201–232
+### 7.3 Logo (`bytebend`): plane 0, lines 201-232
 
-- Source: `piccy1` plane 0, lines 100–131, x 0–191.
-- For each line `y` (0–31): `s = dataline[t + y] & 15`. Shift the source line **left by `15 - s`** pixels and **overwrite** 12 words at x = 64, line `201 + y`.
+- Source: `piccy1` plane 0, lines 100-131, x 0-191.
+- For each line `y` (0-31): `s = dataline[t + y] & 15`. Shift the source line **left by `15 - s`** pixels and **overwrite** 12 words at x = 64, line `201 + y`.
 - Take the shifted-in pixels from the source beyond x = 191.
 - `t` advances 1 per frame and loops after **1732** frames.
 
@@ -435,7 +435,7 @@ if lastKey == SPACE -> new game
 
 ### 8.3 Typewriter (`textdis`)
 
-**Scroll:** while `texscrl > 0`, subtract 1 and move plane 0 up one line for lines 204–237, x 0–303, reading from `invis` and writing to both buffers. On reaching 0, set `textx = 0` and `texty = 205`.
+**Scroll:** while `texscrl > 0`, subtract 1 and move plane 0 up one line for lines 204-237, x 0-303, reading from `invis` and writing to both buffers. On reaching 0, set `textx = 0` and `texty = 205`.
 
 **Text:** subtract 1 from `counter2`. At 0, set it to 10 and handle one byte:
 
@@ -452,7 +452,7 @@ if lastKey == SPACE -> new game
 
 **Cursor:** save plane 0 of `visscrn` at the text position. Subtract 1 from `flasher` (starts at 8, and 0 becomes 8). If `flasher >= 4`, draw the `cursor` glyph there, in `visscrn` only. It is therefore on for 5 frames and off for 3.
 
-**An original bug to keep:** the save stores 16 single words, but the restore reads 16 *pairs* and writes them to planes 0 and 1. Line `i` gets saved words `2i` and `2i + 1`, and lines 8–15 get zeros. It is invisible with the game's own text, because the cursor is only ever over blank screen.
+**An original bug to keep:** the save stores 16 single words, but the restore reads 16 *pairs* and writes them to planes 0 and 1. Line `i` gets saved words `2i` and `2i + 1`, and lines 8-15 get zeros. It is invisible with the game's own text, because the cursor is only ever over blank screen.
 
 ### 8.4 High score text
 
@@ -462,7 +462,7 @@ The original forgets the high score on exit. Saving it is the setting `saveHighS
 
 ### 8.5 Glint
 
-`glint` starts at 0. Each frame: if it is 0, set colours 10–15 of `pal4` to `000` and `glint` to 750. Then subtract 1. At 18, 15, 12, 9, 6 and 3, set colours 10–15 to `000`, then set colour 10, 11, 12, 13, 14 or 15 respectively to `fff`.
+`glint` starts at 0. Each frame: if it is 0, set colours 10-15 of `pal4` to `000` and `glint` to 750. Then subtract 1. At 18, 15, 12, 9, 6 and 3, set colours 10-15 to `000`, then set colour 10, 11, 12, 13, 14 or 15 respectively to `fff`.
 
 ### 8.6 The ST desktop (new)
 
@@ -518,6 +518,7 @@ Storage: `teserae.settings` (JSON) and `teserae.highscore`. Missing, damaged or 
 - **Buttons:** left, right, down and a large Turn. Smaller ones: Pause, Settings, Boss and music on or off. Leave ends the game at once, so it shows only on the title, when paused, and at game over. Tapping the picture also starts a game from the title and continues after game over.
 - **Layout:** under the picture, or on both sides of it, whichever leaves the picture larger. There the monitor's case and the unused borders are left out, so the 320 × 240 picture fills the space.
 - **Sideways and full screen:** upright was tried on a real phone and felt bad, while sideways felt very good. So on phones, starting the game goes to full screen, which hides the address bar, and locks the screen sideways. Leaving the game undoes both, and so does the boss page, which should look like any other page. If the player leaves full screen by hand, do not insist until the next start. Phones also end the full screen when you visit another app; that is not by hand, so the next tap after coming back asks for it again. iPhones allow neither, so an upright phone shows a line suggesting to turn it.
+- **Epilepsy warning:** the introduction warns of flashing colours and moving patterns, above the words that say how to start. It must be visible before the game is started, at every window size and with any settings. During play, more than a quarter of the picture often flashes over three times a second.
 - **On the home screen:** the web copy can be added to a phone's home screen, and then opens like an app, without an address bar. Never prompt for it: the introduction has a small link, on touch screens only, for those who want it. Android browsers offer this only over https and after some use of the page, so the link appears when the browser makes its offer. iPhones make no offer, so there the link explains the Share menu. The single-file version cannot be installed, so it shows no link.
 - **Offline:** after one visit, the web copy opens without a connection. A service worker (`src/offline.js`) keeps the page and its icons, and answers from them first. A new release changes the worker, so the browser fetches it in the background and shows it on the next visit. It keeps every file or none, checked by hash, so a half-finished update cannot break the game. It needs https. Other pages share the same address on GitHub Pages, so it only touches its own files. The development server leaves it out, because it would keep showing old versions.
 - **Looks:** the arrows are beige keys like the ST's, Turn is a red joystick button, and the small ones are grey and slanted like the ST's function keys.
@@ -542,7 +543,7 @@ Storage: `teserae.settings` (JSON) and `teserae.highscore`. Missing, damaged or 
 
 ## 9. Quirks to keep
 
-These should all appear by themselves if sections 4–8 are followed. If one needs special code, something else is wrong.
+These should all appear by themselves if sections 4-8 are followed. If one needs special code, something else is wrong.
 
 1. Shape 7 duplicates shape 1, so it appears 25% of the time.
 2. The first game's first "next" piece is always a T. Later games inherit the previous one.
@@ -566,7 +567,7 @@ All of these are confirmed: the new core has every one of them and matches the o
 
 ### 10.1 Picture
 
-- Canvas: **320 × 240**. Lines 0–199 are the normal screen, 200–239 the opened lower border.
+- Canvas: **320 × 240**. Lines 0-199 are the normal screen, 200-239 the opened lower border.
 - Scale by whole numbers with no smoothing, except where the CRT look (8.7) or a phone needs a size in between. Black surround. **[choice]**
 - Colours: ST 3-bit, `round(n * 255 / 7)` per channel, using the low 3 bits of each digit. **[choice]** An STE would show slightly different shades.
 
@@ -583,23 +584,23 @@ piccol  500 040 333 005 330 303 044 422
 
 ### 10.3 Game palette by line
 
-Lines 0–199 use `stepal`, with **colours 2 and 6** replaced:
+Lines 0-199 use `stepal`, with **colours 2 and 6** replaced:
 
 | Lines | Colours 2 and 6 |
 |---|---|
 | 0 | `aaa` |
 | 1 | `000` |
-| 2–47 | `700` |
-| 48–179, 6 lines each | `710 720 730 740 750 760 770 670 570 470 370 270 170 070 071 072 073 074 075 076 077 077` |
-| 180–199 | `000` |
+| 2-47 | `700` |
+| 48-179, 6 lines each | `710 720 730 740 750 760 770 670 570 470 370 270 170 070 071 072 073 074 075 076 077 077` |
+| 180-199 | `000` |
 
-Lines 200–239 use `pal3`, with **colour 0** replaced:
+Lines 200-239 use `pal3`, with **colour 0** replaced:
 
 | Lines | Colour 0 |
 |---|---|
-| 200–203 | `000` |
-| 204–229, 2 lines each | `001 002 003 004 005 006 007 006 005 004 003 002 001` |
-| 230–239 | `000` |
+| 200-203 | `000` |
+| 204-229, 2 lines each | `001 002 003 004 005 006 007 006 005 004 003 002 001` |
+| 230-239 | `000` |
 
 ### 10.4 Title palette by line
 
@@ -616,7 +617,7 @@ The game relies on the ST displaying more than the 240 lines we keep. It stops i
 - The music is "Atomix (Cybermind)" by Mad Max (Jochen Hippel), listed in the [SNDH archive](https://sndh.atari.org/?ID=2180). The game itself does not credit it. The project owner identified it. The archive dates it 1990 and gives the same loop length, 28,032 ticks. Run side by side in the interpreter, both copies set the sound chip identically on all 32,984 ticks compared, which is the whole tune and its loop. Teserae's file has about 1,350 more bytes of song data, but the tune never reads them and the song list holds no second tune. Include it in the credits.
 - One tune, started once at program start. It is **not** restarted by the title screen or a new game. There are no sound effects.
 - The player code in `musix.bin` is position-independent and seems to use no hardware except the sound chip. Init is at offset `0` with `d0 = 1`; the 50 Hz tick is at offset `0x1a`.
-- **Approach [choice]:** do not port the player. `tools/oracle/music.ts` runs it alone in the 68000 interpreter and notes the sound chip registers on every tick. The build embeds the result, a **register dump**: instructions for the chip, not audio, about 9 KB squeezed. Every tick writes registers 0–10; some also write 11–13. Writes to register 13 are kept as events, because they restart the envelope even when the value is unchanged.
+- **Approach [choice]:** do not port the player. `tools/oracle/music.ts` runs it alone in the 68000 interpreter and notes the sound chip registers on every tick. The build embeds the result, a **register dump**: instructions for the chip, not audio, about 9 KB squeezed. Every tick writes registers 0-10; some also write 11-13. Writes to register 13 are kept as events, because they restart the envelope even when the value is unchanged.
 - **Length:** the player's memory repeats exactly, so this is certain. The tune loops every 28,032 ticks (9 min 20.6 s). The first 4,096 ticks (82 s) are stored separately, because the first pass differs slightly from later ones. The loop returns to tick 4,096.
 - **At runtime**, `src/sound/` emulates the YM2149 at 2 MHz (250,000 steps a second), applies one set of registers every 1/50 s, and filters down to the browser's sample rate. `src/shell/speaker.ts` queues the result in 0.1 s blocks, 0.4 s ahead. An `AudioWorklet` would be less dependable when the page is opened straight from disk.
 - **Approximate:** the three voices are simply added. A real ST's output circuit mixes them slightly unevenly.
@@ -648,7 +649,7 @@ Run the tests with `npm test`. How it works:
 - It does not need to be cycle-accurate.
 - Keep the 68000 processor code in its own file with no Teserae or ST knowledge, so it can be reused in other projects.
 
-**Main test:** give the original and the port the same seed and the same key script, with the original's settings (1.1). After every frame, compare both screen buffers (lines 0–239), `board`, `score`, `level`, `xpos`, `ypos` and the palettes. There must be **no differences**. The core is in `src/core/`; the comparisons are `tests/same-*.test.ts`, built on `tests/compare.ts`. Any change to the core must keep them passing. If the oracle contradicts this file, the oracle is right: fix this file, then the code.
+**Main test:** give the original and the port the same seed and the same key script, with the original's settings (1.1). After every frame, compare both screen buffers (lines 0-239), `board`, `score`, `level`, `xpos`, `ypos` and the palettes. There must be **no differences**. The core is in `src/core/`; the comparisons are `tests/same-*.test.ts`, built on `tests/compare.ts`. Any change to the core must keep them passing. If the oracle contradicts this file, the oracle is right: fix this file, then the code.
 
 The scripts cover:
 

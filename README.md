@@ -2,6 +2,8 @@
 
 A faithful browser remake of **Teserae**, a 1992 Atari ST falling-blocks game by The Albanian Sausage Corporation. It is part game, part demo, with colour-shifting blocks, a wobbling logo, a scroller in the opened lower border, and wallpaper that makes you feel drunk.
 
+> **Warning:** this game has flashing colours and moving patterns that may trigger seizures in people with photosensitive epilepsy.
+
 **[Play it in your browser](https://rainchilddotcom.github.io/teserae/)**, or [download it](https://github.com/rainchilddotcom/teserae/releases) as one file that works offline.
 
 | It starts from an ST-style desktop | The game, on an old monitor |
@@ -118,6 +120,7 @@ npm run build      # write dist/teserae.html, and dist/web/ to put on a website
 npm test           # run every test, about 20 seconds; one of them uses Chrome or Edge, if you have it
 npm run types      # check the types; the first time, this downloads the TypeScript compiler
 npm run notes      # redraw the sticky notes, after changing their words in tools/notes.mts (Windows only)
+npm run tokens     # bring the story page's chart of AI tokens up to date, before each commit (tools/tokens.mts says how)
 npm run capture    # play the original and save its screenshots to captures/
 ```
 

@@ -24,6 +24,7 @@
     <li><a href="#cursor">A mismatch nobody could see</a></li>
     <li><a href="#tune">Nine minutes in nine kilobytes</a></li>
     <li><a href="#backup">Always back up your source</a></li>
+    <li><a href="#tokens">What it cost in tokens</a></li>
     <li><a href="#keeping">Keeping it</a></li>
   </ol>
 </nav>
@@ -94,8 +95,15 @@
 <p>That same message contains a short tragedy. Part way through writing it, one of the authors saved over his own source code for another project. There was a hurried drive to a friend's house for an uncompacted copy of the program, and an attempt to turn it back into source. After a while he gave up and rewrote it. His advice to readers is never to erase your own source code.</p>
 <p>I read that while turning his other program back into source, some decades later. Commit early.</p>
 
+<h2 id="tokens">What it cost in tokens</h2>
+<p>I rebuilt this with AI tools, and they keep a meter running. It counts tokens, which are short words or pieces of longer ones. Google's Antigravity took the program apart, and then Claude Code did the rest. Between them they have written {{tokens written}} tokens so far, for a program of 46,252 bytes.</p>
+<p>These bars show what each piece of work took. Point at one, or tap it, for the date and a note.</p>
+{{tokens chart}}
+<p>That counts only what they wrote, including code, notes and conversation. They read far more: {{tokens read}} tokens, or about {{tokens ratio}} for each one written. An AI goes back over the whole conversation at every step, so most of that is the same words again and again.</p>
+<p>The numbers come from the tools' own logs. The newest bar always stops a little short, because each commit is counted just before it is finished. The next one puts it right.</p>
+
 <h2 id="keeping">Keeping it</h2>
-<p>Programs like this are easy to lose. The machines are failing, the disks are failing, and the people who remember them have other things to do. So this is a small exhibit: a version that runs in a browser, checked against the original one frame at a time, with notes on how it works. It was rebuilt with the help of AI tools.</p>
+<p>Programs like this are easy to lose. The machines are failing, the disks are failing, and the people who remember them have other things to do. So this is a small exhibit: a version that runs in a browser, checked against the original one frame at a time, with notes on how it works.</p>
 <p>The original's readme asks, "why not copy it for all you friends?" In that spirit, here it is, exactly as released:</p>
 <ul>
   <li><a href="{{file teserae.prg application/octet-stream}}" download="TESERAE.PRG">TESERAE.PRG</a>, for an Atari ST or an emulator</li>

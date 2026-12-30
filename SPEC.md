@@ -3,7 +3,7 @@
 > Notes from taking the program apart, mostly by reading its code. They were written before the new version, whose tests later ran the original and corrected some details. Where they differ from [REIMPLEMENTATION_SPEC.md](REIMPLEMENTATION_SPEC.md), for example on raster line numbers, score padding and drawing order, that file is right.
 
 > **Source binary:** `teserae.prg` (46,252 bytes, June 23, 1992)  
-> **Authors:** The Albanian Sausage Corporation (Crewe, Cheshire, England) — **Code:** Ste B · **Graphics:** The Outrunner (Nick) · **Scroller Font:** Spaz · **Music:** "Atomix (Cybermind)" by Mad Max (Jochen Hippel), in his COSO/TFMX format (YM2149); not credited in the game  
+> **Authors:** The Albanian Sausage Corporation (Crewe, Cheshire, England) - **Code:** Ste B · **Graphics:** The Outrunner (Nick) · **Scroller Font:** Spaz · **Music:** "Atomix (Cybermind)" by Mad Max (Jochen Hippel), in his COSO/TFMX format (YM2149); not credited in the game  
 > **Toolchain (original):** Devpac 2 (68000 assembler) + small STOS BASIC generator scripts (sine tables)
 
 ---
@@ -12,12 +12,12 @@
 
 `teserae.prg` is **double-packed** using two classic Atari ST demoscene crunchers:
 
-1. **Outer executable packer — Atomik v3.3 (by Altair of VMAX/MCS):**
+1. **Outer executable packer - Atomik v3.3 (by Altair of VMAX/MCS):**
    - GEMDOS header: `magic=0x601a`, `text=46,220` bytes, `data=0`, `bss=0`, `sym=0`, `reloc=4` bytes (`0x00000000`).
    - Stub (`0x0000..0x01f9`) clears the screen via `Physbase`, checks `Getrez` (prints a VT52 warning string if not low-res), depacks the stream at `0x021c` (`45,671` → **`113,882` bytes**), applies the inner PRG relocation table, copies the inner program down to base address, and jumps in.
-2. **Inner unpacked PRG — a Devpac 2 build with its symbols still in it:**
+2. **Inner unpacked PRG - a Devpac 2 build with its symbols still in it:**
    - `magic=0x601a`, `text=109,628` (`0x1ac3c`), `data=0`, `bss=125,256` (`0x1e948`), `sym=3,752` bytes (**255 GST/DRI symbols**, including extended 22-character symbols like `getscreenbase`, `fixobject`, `gamelevel`, `nextshape`, `currshape`, `speciallett`, `shiftbuffer`, `movebuffer`), `reloc=359` entries.
-3. **Inner asset packer — Pack-Ice 2.x (`Ice!`):**
+3. **Inner asset packer - Pack-Ice 2.x (`Ice!`):**
    - Five assets inside the text segment are individually compressed with Pack-Ice 2.x and decompressed at startup/scene change via the game's own `decrunch` (in-place, `0x035a2`) and `decrun` (src→dst, `0x037d8`) routines. Four of them use Pack-Ice's **optional chunky-to-planar picture scramble** flag (`isPic=true`).
 
 ### Memory Map (Unpacked Text + BSS)
@@ -26,28 +26,28 @@
 |---|---|---:|---|---|
 | `0x00000` | `0x0395a` | 14,682 | All 68000 game, demo, interrupt & Ice depack code | Uncompressed |
 | `0x0395a` | `0x03bea` | 656 | Game state, `board` (12×21), `object` (8×4×4), `tblrst`, `tblrst2`, saved MFP/vectors | Uncompressed |
-| `0x03bea` | `0x07d00` | 16,662 | `musix` — COSO/TFMX driver + tune (depacks in-place to **9,520 B**) | `Ice!` (`4,772 → 9,520`) |
-| `0x07d00` | `0x08926` | 3,110 | `logosp` — zeroed buffer (unused/leftover reservation) | — |
+| `0x03bea` | `0x07d00` | 16,662 | `musix` - COSO/TFMX driver + tune (depacks in-place to **9,520 B**) | `Ice!` (`4,772 → 9,520`) |
+| `0x07d00` | `0x08926` | 3,110 | `logosp` - zeroed buffer (unused/leftover reservation) | - |
 | `0x08926` | `0x08a4a` | 292 | Palettes (`gempal`, `stepal`, `pal3`, `pal4`, `piccol`, `palblk`) + runtime vars | Uncompressed |
-| `0x08a4a` | `0x08d70` | 806 | `xspdat` — 401 signed 16-bit X sine values + `-1, -1` sentinel | Uncompressed |
-| `0x08d70` | `0x09226` | 1,206 | `yspdat` — 601 signed 16-bit Y sine values + `-1, -1` sentinel | Uncompressed |
-| `0x09226` | `0x09920` | 1,786 | `dataline` — 1,784 byte-bend wave indices (`1..15`) + `0xff, 0xff` | Uncompressed |
-| `0x09920` | `0x0b350` | 6,704 | `text` — 6,703-byte scroller text + `0xff` terminator | Uncompressed |
+| `0x08a4a` | `0x08d70` | 806 | `xspdat` - 401 signed 16-bit X sine values + `-1, -1` sentinel | Uncompressed |
+| `0x08d70` | `0x09226` | 1,206 | `yspdat` - 601 signed 16-bit Y sine values + `-1, -1` sentinel | Uncompressed |
+| `0x09226` | `0x09920` | 1,786 | `dataline` - 1,784 byte-bend wave indices (`1..15`) + `0xff, 0xff` | Uncompressed |
+| `0x09920` | `0x0b350` | 6,704 | `text` - 6,703-byte scroller text + `0xff` terminator | Uncompressed |
 | `0x0b350` | `0x0b4b2` | 354 | `introtex` (302 B + `0x00`), `hibuf` (high-score ASCII buffer) | Uncompressed |
-| `0x0b4b2` | `0x0b4d2` | 32 | `cursor` — 16×16 1-bitplane blinking block cursor | Uncompressed |
-| `0x0b4d2` | `0x153f2` | 40,736 | `font` — 32×32 4-bitplane scroller font (column-sliced, depacks to **32,000 B**) | `Ice!` (`8,735 → 32,000`, `isPic`) |
-| `0x153f2` | `0x16812` | 5,152 | `smfont` — 16×16 1-bitplane ASCII font (161 chars × 32 B) | Uncompressed |
-| `0x16812` | `0x189cc` | 8,634 | `piccy3` — Title screen DEGAS `.PI1` | `Ice!` (`8,634 → 32,066`, `isPic`) |
-| `0x189cc` | `0x195fe` | 3,122 | `piccy2` — Gameplay frame DEGAS `.PI1` | `Ice!` (`3,122 → 32,066`, `isPic`) |
-| `0x195fe` | `0x1ac48` | 5,706 | `piccy1` — Wallpaper tile bank + `TESERÆ` logo (depacks **in-place** across BSS) | `Ice!` (`5,694 → 32,066`, `isPic`) |
+| `0x0b4b2` | `0x0b4d2` | 32 | `cursor` - 16×16 1-bitplane blinking block cursor | Uncompressed |
+| `0x0b4d2` | `0x153f2` | 40,736 | `font` - 32×32 4-bitplane scroller font (column-sliced, depacks to **32,000 B**) | `Ice!` (`8,735 → 32,000`, `isPic`) |
+| `0x153f2` | `0x16812` | 5,152 | `smfont` - 16×16 1-bitplane ASCII font (161 chars × 32 B) | Uncompressed |
+| `0x16812` | `0x189cc` | 8,634 | `piccy3` - Title screen DEGAS `.PI1` | `Ice!` (`8,634 → 32,066`, `isPic`) |
+| `0x189cc` | `0x195fe` | 3,122 | `piccy2` - Gameplay frame DEGAS `.PI1` | `Ice!` (`3,122 → 32,066`, `isPic`) |
+| `0x195fe` | `0x1ac48` | 5,706 | `piccy1` - Wallpaper tile bank + `TESERÆ` logo (depacks **in-place** across BSS) | `Ice!` (`5,694 → 32,066`, `isPic`) |
 | `0x1bd00` | `0x39584` | 125,256 | BSS: `movebuffer`, `scrlbuff`, `tempbuff`, `starbuff` (`0x1d448`), `cursbuff` (`0x1e848`..`0x328a0` = 16 pre-shifted logo copies), `0x38084` (rotated 32×32 tile), `0x39484` (cursor save/restore) | Zeroed at load |
 
 > **Unpacking past the end:** `piccy1` sits at the very end of the `text` segment (`0x195fe`) and is depacked *in-place* to `32,066` bytes (`0x195fe..0x21340`), intentionally overflowing into BSS so that scanline 100 of `piccy1` (`0x19620 + 100×160 = 0x1d4a0`, inside `starbuff`) becomes the source bitmap for `preshift`.
 
 ### Framebuffers & Stack
-`supermode` reads `phystop` (`$00042e`), places the supervisor stack at `phystop - $64`, and allocates **two 256-byte-aligned 45,000-byte (`$afc8`) framebuffers** below it — larger than the standard 32,000 bytes to hold the **opened lower border** (~240+ scanlines × 160 bytes = 38,400+ bytes):
-- `invis` (`$0089e0`) — back buffer
-- `visscrn` (`$0089dc`) — displayed buffer, swapped every VBL via `swapscrn` writing `$ffff8200`
+`supermode` reads `phystop` (`$00042e`), places the supervisor stack at `phystop - $64`, and allocates **two 256-byte-aligned 45,000-byte (`$afc8`) framebuffers** below it - larger than the standard 32,000 bytes to hold the **opened lower border** (~240+ scanlines × 160 bytes = 38,400+ bytes):
+- `invis` (`$0089e0`) - back buffer
+- `visscrn` (`$0089dc`) - displayed buffer, swapped every VBL via `swapscrn` writing `$ffff8200`
 
 ---
 
@@ -59,19 +59,19 @@
 
 The pictures below were drawn from the unpacked files.
 
-![Static title screen — piccy3.png with pal4 (STe 4-bit)](assets/piccy3.png)
+![Static title screen - piccy3.png with pal4 (STe 4-bit)](assets/piccy3.png)
 
-![Static gameplay frame — piccy2.png with stepal (before the raster interrupt changes colours 2 and 6)](assets/piccy2.png)
+![Static gameplay frame - piccy2.png with stepal (before the raster interrupt changes colours 2 and 6)](assets/piccy2.png)
 
-![Raw piccy1.png — Nick's editor palette separating 4 packed 1-bitplane wallpaper strips (top) and TESERÆ logo (y=100..131); never displayed directly](assets/piccy1.png)
+![Raw piccy1.png - Nick's editor palette separating 4 packed 1-bitplane wallpaper strips (top) and TESERÆ logo (y=100..131); never displayed directly](assets/piccy1.png)
 
-![piccy1 plane 0 — ST Format morph, smiley face & TESERÆ logo](assets/piccy1-plane0.png)
+![piccy1 plane 0 - ST Format morph, smiley face & TESERÆ logo](assets/piccy1-plane0.png)
 
-![piccy1 plane 1 — exploding wireframe cubes & pulsing star](assets/piccy1-plane1.png)
+![piccy1 plane 1 - exploding wireframe cubes & pulsing star](assets/piccy1-plane1.png)
 
-![piccy1 plane 2 — expanding starburst & bending cross](assets/piccy1-plane2.png)
+![piccy1 plane 2 - expanding starburst & bending cross](assets/piccy1-plane2.png)
 
-![piccy1 plane 3 — rotating diamond & spinning windmill](assets/piccy1-plane3.png)
+![piccy1 plane 3 - rotating diamond & spinning windmill](assets/piccy1-plane3.png)
 
 ![All 8 extracted 1-bitplane 32x32 wallpaper sequences x 8 animation frames](assets/tiles_sheet.png)
 
@@ -109,7 +109,7 @@ hble1:
   nop
   nop
   nop                       ; 12 cycles @ 8 MHz
-  move.b #$02,($ffff820a).w ; Switch back to 50 Hz — the Shifter misses the border
+  move.b #$02,($ffff820a).w ; Switch back to 50 Hz - the Shifter misses the border
 ```
 
 - **Why [`original/Read_me.txt`](original/Read_me.txt) warns about Mega STE 16 MHz:** The 26-NOP slide assumes **exact 8 MHz 68000 timing**. On a 16 MHz cached Mega STE, the CPU races ahead of the Shifter's 60/50 Hz flip window and the lower border flickers.
@@ -118,7 +118,7 @@ hble1:
 ---
 
 ### 3.2 Colours that change by line (`tblrst` & `tblrst2`)
-On the Atari ST, palette words written to `$ffff8240..$ffff825e` ignore bits 12–15. Ste B uses **bit 15 (`0x8000`, tested via `bpl.s`)** as an **inline command tag** directly inside the color table:
+On the Atari ST, palette words written to `$ffff8240..$ffff825e` ignore bits 12-15. Ste B uses **bit 15 (`0x8000`, tested via `bpl.s`)** as an **inline command tag** directly inside the color table:
 
 - **Positive word (`0x0xxx`):** Write color to palette register(s) and leave Timer B event-count interval latched.
 - **Negative word (`0xfxxx`):** Write color, stop `TBCR`, and read the **next word** as the new Timer B interval (`TBDR`):
@@ -126,9 +126,9 @@ On the Atari ST, palette words written to `$ffff8240..$ffff825e` ignore bits 12�
   - If `TBDR == 0`: Set `TBDR = 4` and **swap the Timer B vector** to the next phase handler.
 
 #### Gameplay Raster Schedule (`tblrst`, `0x3b3c`, via `vbl → hbla → noborder → lhbla → loi`)
-- **Lines 0–198 (`hbla`):** Writes **both Color 2 (`$ffff8244`) AND Color 6 (`$ffff824c`)** — so settled blocks are the same colour over a blank background (plane 2 = 0) and over wallpaper (plane 2 = 1).
-  - Lines 0–46: `#700` (bright red, at the top of the well)
-  - Lines 47–179 (22 steps, every **6 scanlines**):  
+- **Lines 0-198 (`hbla`):** Writes **both Color 2 (`$ffff8244`) AND Color 6 (`$ffff824c`)** - so settled blocks are the same colour over a blank background (plane 2 = 0) and over wallpaper (plane 2 = 1).
+  - Lines 0-46: `#700` (bright red, at the top of the well)
+  - Lines 47-179 (22 steps, every **6 scanlines**):  
     `710 → 720 → 730 → 740 → 750 → 760 → 770 → 670 → 570 → 470 → 370 → 270 → 170 → 070 → 071 → 072 → 073 → 074 → 075 → 076 → 077 → 077`  
     *(red → orange → yellow → green → cyan)*
   - Line 195: switches to `noborder` (`TBDR = 4`).
@@ -138,7 +138,7 @@ On the Atari ST, palette words written to `$ffff8240..$ffff825e` ignore bits 12�
   - Then switches to `loi` (`clr.b TBCR`) until next VBL.
 
 #### Title Screen Raster Schedule (`tblrst2`, `0x3b9e`, via `vbl2 → fhbla → noborder1 → lhblf → loi`)
-- **Lines 0–198 (`vbl2` / `fhbla`):** Loads **`pal4`**, sets `PAL0 = 0x000`, waits 194 lines, switches to `noborder1` (`TBDR = 4`).
+- **Lines 0-198 (`vbl2` / `fhbla`):** Loads **`pal4`**, sets `PAL0 = 0x000`, waits 194 lines, switches to `noborder1` (`TBDR = 4`).
 - **Line 199 (`noborder1`):** Kills lower border, switches to `lhblf`.
 - **Lines 200+ (`lhblf`):** Pulses **Color 1 (`$ffff8242`, typewriter text)** every **2 scanlines** through a violet→magenta→red→orange copper rainbow:  
   `216 → 316 → 416 → 517 → 617 → 716 → 715 → 714 → 713 → 712 → 722 → 731 → 741 → 731 → 721 → 722 → 723 → 724`
@@ -158,23 +158,23 @@ The moving wallpaper covers 320×192 pixels behind the temple and the blocks, wi
    - `xspdat` (401 entries, range `30..289`): `int(160 + 130 * sin(i / 30))` (period ≈ 188.5 entries, max fit err = 1.0 px)
    - `yspdat` (601 entries, range `60..179`): `int(120 + 60 * sin(i / 35))` (period ≈ 220 entries, max fit err = 1.3 px)
    - **Playback differs from the raw tables.** `stars` steps X by 1 entry per frame but Y by **2 entries** per frame, so the periods are about 188.5 and 110 frames (roughly 12:7).
-   - Neither table is played to the end: a look-ahead test (`424(a5)` / `282(a4)`) rewinds X after **189 frames** and Y after **230 frames**. The absolute values jump there, but `mod 32` (all that matters for a 32 px tile) they carry on smoothly: X `…21, 25, 29 → 0, 4, 8`; Y `…15, 18, 21 → 24, 27, 30`. A port must reproduce these rewind points.
+   - Neither table is played to the end: a look-ahead test (`424(a5)` / `282(a4)`) rewinds X after **189 frames** and Y after **230 frames**. The absolute values jump there, but `mod 32` (all that matters for a 32 px tile) they carry on smoothly: X `...21, 25, 29 → 0, 4, 8`; Y `...15, 18, 21 → 24, 27, 30`. A port must reproduce these rewind points.
 4. **32-bit Barrel Rotation & Full-Screen Tiling:**
    - Packs each row's two 16-bit words into a 32-bit long, rotates right by `xspdat[t] & 31` via `ROR.L`, stores into `$038084` (32×32 buffer).
    - Reads rows starting at vertical offset `yspdat[t] & 31`, wrapping at 32 rows.
    - Copies only into **bitplane 2 (`offset +4`)** across 10 horizontal repeats × 6 vertical repeats (`320 × 192` px).
    - Because it only touches bitplane 2, bitplanes 0 (falling piece), 1 (settled blocks), and 3 (playfield frame artwork) are **never overwritten or even read**.
 
-*(Minor quirk: `0x27a4` executes `move.l (a5),d0; andi.l #$1f,d0` and immediately discards `d0` with `move.w #$0005,d0` — dead code leftover from development.)*
+*(Minor quirk: `0x27a4` executes `move.l (a5),d0; andi.l #$1f,d0` and immediately discards `d0` with `move.w #$0005,d0` - dead code leftover from development.)*
 
 ---
 
 ### 3.4 The wobbling `TESERÆ` logo (`preshift` + `bytebend`)
-- At startup, `preshift` reads the **192×32** logo at `0x1d4a0` (scanlines 100–131 of `piccy1`) and pre-generates **16 horizontally shifted copies** (each shifted left 1 px via chained `ROXL.W`) into BSS (`0x1e8a0..0x328a0`, stride `0x1400` bytes = 32 × 160).
+- At startup, `preshift` reads the **192×32** logo at `0x1d4a0` (scanlines 100-131 of `piccy1`) and pre-generates **16 horizontally shifted copies** (each shifted left 1 px via chained `ROXL.W`) into BSS (`0x1e8a0..0x328a0`, stride `0x1400` bytes = 32 × 160).
 - Every frame, `bytebend` advances through `dataline` (`1,784` entries, values `1..15`, neutral `8`; calm flat lead-in for frames `0..182`, then `1,550` frames of continuous sine/ripple wave bursts).
 - For each scanline `y = 0..31`:
   - `shift_idx = dataline[t + y] & 15`
-  - Reads from `0x300a0 - shift_idx * 0x1400 + y * 160` (i.e., **shifted left by `15 - shift_idx` pixels** — note that `shift_idx = 15` reads the unshifted original at `0x1d4a0`).
+  - Reads from `0x300a0 - shift_idx * 0x1400 + y * 160` (i.e., **shifted left by `15 - shift_idx` pixels** - note that `shift_idx = 15` reads the unshifted original at `0x1d4a0`).
   - Copies **12 words (192 pixels)** into **Bitplane 0** at `y = 201..232` (`invis + 0x7dc0`).
 
 ---
@@ -191,7 +191,7 @@ The moving wallpaper covers 320×192 pixels behind the temple and the blocks, wi
   Hex:   000  040  300  300  400  400  510  510  520  520  630  630  640  640  750  750
          bg   logo |--- scroller 7-color red→orange→gold gradient (paired even/odd) ---|
   ```
-  Because every color pair `(2k, 2k+1)` for `k ≥ 1` is **identical**, Bitplane 0 (the byte-bending `TESERÆ` logo) appears **cleanly behind** the scroller wherever the scroller is transparent (planes 1–3 = 0), and is **completely occluded** by the scroller text — with no masking.
+  Because every color pair `(2k, 2k+1)` for `k ≥ 1` is **identical**, Bitplane 0 (the byte-bending `TESERÆ` logo) appears **cleanly behind** the scroller wherever the scroller is transparent (planes 1-3 = 0), and is **completely occluded** by the scroller text - with no masking.
 - **Four lines at once:** When `gotatet == 4`, `pal3[1]` (the `TESERÆ` logo color) jumps to **`0x777` (bright white)** and fades back to **`0x040` (emerald green)** over frames `8 → 2` of `tetcnt` (`25` frames total): `777 → 666 → 555 → 444 → 343 → 242 → 141 → 040`.
 
 ---
@@ -223,7 +223,7 @@ The moving wallpaper covers 320×192 pixels behind the temple and the blocks, wi
 |---|---|---:|---|
 | Logical playfield well (`board` cols `1..10`, rows `0..19`) | `0x0a31` | `(104, 16)` | `80 × 160` px (10×20 cells of `8×8`) |
 | Sentinel walls (col `0`, col `11`) | `0x0a30`, `0x0a58` | `x = 96`, `x = 184` | 1 cell wide each (value `1`) |
-| Sentinel floor (row `20`, `0x3aa0..0x3aac`) | — | `y = 176` | 12 bytes of `1` |
+| Sentinel floor (row `20`, `0x3aa0..0x3aac`) | - | `y = 176` | 12 bytes of `1` |
 | Next Shape preview | `0x1e78` | `(240, 48)` | `32 × 32` px (4×4 cells of `8×8`) |
 | Level digit (`smfont` `'1'..'6'`) | `0x2db0` | `(32, 73)` | `16 × 16` px |
 | Score (5 digits displayed) | `0x45d0` | `(224, 111)` | `80 × 16` px (5 × `16×16`) |
@@ -232,7 +232,7 @@ The moving wallpaper covers 320×192 pixels behind the temple and the blocks, wi
 | Title screen intro text | `y = 0xcd` | `(0, 205)` | `20 cols × 2 lines` (`16×16` chars) |
 
 ### 4.3 Tetromino Definitions (`object` at `0x3abc`, 8 × 4×4 Matrices)
-Shape index is drawn from XBIOS `Random() & 7` (**8 outcomes**). Presumably to avoid dividing by 7, **slot 7 duplicates the L-piece (slot 1)** — giving L-pieces a **25% spawn rate**.
+Shape index is drawn from XBIOS `Random() & 7` (**8 outcomes**). Presumably to avoid dividing by 7, **slot 7 duplicates the L-piece (slot 1)** - giving L-pieces a **25% spawn rate**.
 
 | Index | Piece | 4×4 Matrix | Spawn Rate |
 |---:|---|---|---:|
@@ -253,7 +253,7 @@ Shape index is drawn from XBIOS `Random() & 7` (**8 outcomes**). Presumably to a
 |---|---:|---|
 | **Left** | `0x4b` | Move left 1 cell (if no collision); auto-repeat every **10 frames** (5 Hz) |
 | **Right** | `0x4d` | Move right 1 cell (if no collision); auto-repeat every **10 frames** (5 Hz) |
-| **Down** | `0x50` | Soft drop: sets the gravity counter to `mask - 4`, once per row (`press2`). Held, this gives 1 row per **5 frames** on levels 1–4 and 1 row per **frame** on levels 5–6 |
+| **Down** | `0x50` | Soft drop: sets the gravity counter to `mask - 4`, once per row (`press2`). Held, this gives 1 row per **5 frames** on levels 1-4 and 1 row per **frame** on levels 5-6 |
 | **Space** | `0x39` | Gameplay: **rotate 90° counter-clockwise** in the 4×4 box (`dst[3-c][r] = src[r][c]`), no wall-kick, no auto-repeat. Title / Game Over: start / restart |
 | **P** | `0x19` | Pause toggle (50-frame / 1 s debounce; background demo effects keep running) |
 | **Help** | `0x62` | Exit game & restore TOS vectors/palette/resolution |
@@ -280,10 +280,10 @@ Shape index is drawn from XBIOS `Random() & 7` (**8 outcomes**). Presumably to a
 Set to 1992, the new version has every one that a player could notice.
 1. **Level speed is not reset on a new game.** `setlev` has no case for level 1, and nothing else restores the self-modified mask at `0x0556`. After dying on level 4, the next game's level 1 runs at level 4 speed until level 2 writes `0x001f` and it slows down. Found in the code and confirmed by the project owner from playing the original. The new version's setting for this, on by default, starts every new game at mask `0x001f`.
    - Levels 1 and 2 also share the same speed (`0x001f`) on a fresh start.
-2. **Soft-drop underflow on levels 5–6 is harmless:** `mask - 4` goes negative, but the next frame's increment and `AND` give 0, so the piece simply drops one row per frame.
+2. **Soft-drop underflow on levels 5-6 is harmless:** `mask - 4` goes negative, but the next frame's increment and `AND` give 0, so the piece simply drops one row per frame.
 3. **25% L-piece bias:** Slot 7 duplicates L-piece (slot 1) to fit `Random() & 7`.
 4. **First "Next Shape" is T in the first game only:** `main` discards a random number and shows `nextshape`, which starts at 0. Later games inherit the value left by the previous game.
-5. **5-digit score display:** `disscore` formats 6 digits in `scoreb` but only prints digits 1–5 (`scoreb+1`).
+5. **5-digit score display:** `disscore` formats 6 digits in `scoreb` but only prints digits 1-5 (`scoreb+1`).
 6. **The high score is forgotten on exit:** it is kept only in memory (`0x3972`), and shown only in the title screen's text.
 7. **90° CCW rotation** (`gorotate` transposes `(r, c) → (3 - c, r)`), with no wall-kicks.
 8. **Dead code in `stars`:** `0x27a4` computes a value into `d0` and immediately overwrites it with `5`.
@@ -292,8 +292,8 @@ Set to 1992, the new version has every one that a player could notice.
 
 ## 5. Music & Palettes
 
-### Music (`musix.bin` — 9,520 B unpacked)
-- Signature: **`COSO`** at offset `0x0a46` and **`TFMX`** at offset `0x0a66` — this is **Jochen Hippel's COSO/TFMX 3-voice YM2149 chiptune driver & compressed song module** (the classic Atari ST "Mad Max" format).
+### Music (`musix.bin` - 9,520 B unpacked)
+- Signature: **`COSO`** at offset `0x0a46` and **`TFMX`** at offset `0x0a66` - this is **Jochen Hippel's COSO/TFMX 3-voice YM2149 chiptune driver & compressed song module** (the classic Atari ST "Mad Max" format).
 - Called at startup with `d0 = 1` (`0x3bea`, init subtune 1) and ticked once per VBL at **50 Hz** (`0x3c04`).
 - Silenced on exit by writing `0` to YM2149 volume registers 8, 9, and 10 (`$ffff8800`).
 

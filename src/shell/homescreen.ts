@@ -19,7 +19,7 @@ export function offerHomeScreen(resize: () => void) {
   }
   $('install').addEventListener('click', () => {
     if (offer) void offer.prompt().catch(() => {}); // it can be used only once: the browser sends another if they say no
-    else explanation.textContent = 'It’s in your browser’s Share menu, as “Add to Home Screen”.';
+    else explanation.textContent = 'It\'s in your browser\'s Share menu, as "Add to Home Screen".';
     offer = undefined;
     show(false);
     resize();
