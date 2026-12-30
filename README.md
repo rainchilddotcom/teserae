@@ -1,29 +1,18 @@
 # Teserae
 
-A faithful browser reimplementation, in progress, of **Teserae**, a 1992 Atari ST falling-blocks game by The Albanian Sausage Corporation: part game, part demo, with colour-shifting blocks, a wobbling logo, a scroller in the opened lower border, and wallpaper that makes you feel drunk.
+A faithful browser remake of **Teserae**, a 1992 Atari ST falling-blocks game by The Albanian Sausage Corporation. It is part game, part demo, with colour-shifting blocks, a wobbling logo, a scroller in the opened lower border, and wallpaper that makes you feel drunk.
 
-| Title | Game |
+**[Play it in your browser](https://rainchilddotcom.github.io/teserae/)**, or [download it](https://github.com/rainchilddotcom/teserae/releases) as one file that works offline.
+
+| It starts from an ST-style desktop | The game, on an old monitor |
 |---|---|
-| ![Title screen](captures/title.png) | ![Game in progress](captures/game.png) |
+| ![A green Atari ST desktop with a sticky note saying to click TESERAE.PRG](captures/remake-desktop.png) | ![A tall castle of blocks between two marble columns, with a gap down the middle and a long bar about to drop into it](captures/remake-game.png) |
 
-*Both are the original program's own output, captured by the interpreter in this repository.*
-
-## Status
-
-| Milestone | State |
-|---|---|
-| 1. Interpreter that runs the original game | Done |
-| 2. New game core, matching the original frame for frame | Done |
-| 3. Playable in a browser, booting from an ST-style desktop | Done |
-| 4. Music | Done |
-| 5. Boss key, credits, single-file build | Done |
-| 6. Optional gameplay toggles | Done |
-
-**It is playable, with music.**
+It is unofficial, free and makes no money. The original's authors keep all their rights in it: see [LICENSE](LICENSE).
 
 ## Playing
 
-Run `npm run build`, then open `dist/teserae.html`. It is a single file and works offline. Click `TESERAE.PRG` to boot, then press Space.
+Click `TESERAE.PRG` to boot, then press Space.
 
 | Key | Action |
 |---|---|
@@ -67,56 +56,13 @@ The desktop's other menus are worth a look too, especially **File → Show hidde
 
 ## How we know it is faithful
 
-`tools/oracle/` contains a small 68000 interpreter that runs the real 1992 program. The tests give the original and the new version the same key presses and the same random seed, then compare both screen buffers, the board, the score and the palettes after every frame. The final picture is also compared pixel by pixel, including the colours that change from line to line. The music is a register dump: the instructions the original's own player sends to the sound chip, much like a MIDI file. It is checked against it through two full loops of the tune. A bot also plays a whole game on both at once, up to the top level. Across more than 90,000 frames there are no differences, original bugs included.
+`tools/oracle/` contains a small 68000 interpreter that runs the real 1992 program. The tests give the original and the new version the same key presses and the same random seed, then compare both screen buffers, the board, the score and the palettes after every frame. The final picture is also compared pixel by pixel, including the colours that change from line to line. The music is a register dump: the instructions the original's own player sends to the sound chip, much like a MIDI file. It is checked against it through two full loops of the tune. A bot also plays a whole game on both at once, up to the top level. Across more than 130,000 frames there are no differences, original bugs included.
 
-## Running it
+These are the original program's own output, captured by the interpreter:
 
-You need Node.js 22.18 or later. There is nothing to install.
-
-```
-npm start          # play at http://localhost:8092, rebuilt on every visit (tools/serve.mts says how to open it on a phone)
-npm start -- --web # play the finished web copy at http://localhost:8093, as it will be on a website
-npm run build      # write dist/teserae.html, and dist/web/ to put on a website
-npm test           # run every test, about 20 seconds; one of them uses Chrome or Edge, if you have it
-npm run types      # check the types; the first time, this downloads the TypeScript compiler
-npm run notes      # redraw the sticky notes, after changing their words in tools/notes.mts (Windows only)
-npm run capture    # play the original and save screenshots to captures/
-```
-
-To unpack the original and regenerate the disassembly:
-
-```
-node tools/depack_atomik.js
-node tools/depack_ice.js
-node tools/analyze_prg.js
-```
-
-## Making a release
-
-GitHub tests every push, and keeps the built game for 14 days at the bottom of the run's page under **Actions**. Pushing a version tag also puts that version on the game's page and offers it as a download. The number is shown under **Desk → About Rainchild**.
-
-```
-npm version 1.0.0-rc.1   # a trial release; it goes on the page too
-npm version 1.0.0        # a release
-git push --follow-tags
-```
-
-`npm version` changes `package.json`, commits it and makes the tag, so commit everything else first. After 1.0.0 the numbers mean:
-
-- **2.0.0:** the game plays differently by default
-- **1.1.0:** something new
-- **1.0.1:** something fixed
-
-The repository needs setting up once, after it is made public:
-
-1. **Settings → Pages → Source:** choose **GitHub Actions**.
-2. **Settings → Environments → github-pages:** under deployment branches and tags, add a **tag** rule, `v*`. Otherwise GitHub may only accept releases from the main branch.
-3. **Settings → Actions → General:**
-   - Require approval for **all external contributors** before their pull requests run anything.
-   - Tick **Require actions to be pinned to a full-length commit SHA**.
-   - Under workflow permissions, keep the read-only choice, and leave **Allow GitHub Actions to create and approve pull requests** off.
-
-Before approving a run or merging, read what a pull request changes in `.github/`, `package.json`, `tools/` and `tests/`. Those run as programs, on GitHub and then on your own computer.
+| Title | Game |
+|---|---|
+| ![The original's title screen](captures/title.png) | ![A game in progress in the original](captures/game.png) |
 
 ## What is where
 
@@ -127,16 +73,19 @@ Before approving a run or merging, read what a pull request changes in `.github/
 | `src/sound/` | The ST's sound chip, and the player for the tune, which is chip instructions rather than sound |
 | `src/article/` | The story of the game, which is also the boss key's blog post. Its code listings are filled in by the build |
 | `src/shell/` | The desktop, booting, keyboard, timing, sound output and page |
+| `src/notes/` | The handwriting on the sticky notes, and the font it was drawn from |
+| `src/index.html` | The page that the build fills in |
+| `src/offline.js` | Keeps the web copy working without a connection |
 | `tests/` | Tests, including the side-by-side comparison |
 | `tools/oracle/` | The interpreter. `cpu68000.ts` is reusable elsewhere |
-| `tools/` | Unpackers, disassembler, asset tools and the page builder |
+| `tools/` | Unpackers, disassembler, asset loader, page builder and development server |
 | `.github/workflows/` | What GitHub does for each push and each release |
 | `original/` | The 1992 release, untouched |
 | `assets/`, `disasm/` | Data and code extracted from it |
-| [REIMPLEMENTATION_SPEC.md](REIMPLEMENTATION_SPEC.md) | What is being built, exactly |
-| [SPEC.md](SPEC.md) | Background analysis of the original |
-
-`assets/preview_*.png` are early mock-ups, not captures.
+| `captures/` | Screenshots of the original and of this version |
+| [REIMPLEMENTATION_SPEC.md](REIMPLEMENTATION_SPEC.md) | Exactly how this version behaves, and why |
+| [SPEC.md](SPEC.md) | How the original works |
+| [RELEASING.md](RELEASING.md) | How to publish a new version |
 
 ## Credits
 
@@ -152,4 +101,30 @@ This is an unofficial fan project, not connected with or endorsed by the origina
 
 The new work is under [MIT No Attribution](LICENSE): do what you like with it, no credit needed.
 
-**The original game is not ours to license.** That covers `original/`, `assets/`, `disasm/`, `captures/` and anything quoted from the game elsewhere. Its 1992 readme encourages people to copy the game freely, but it is not a licence to modify or reuse its parts. See [LICENSE](LICENSE) for the details.
+**The original game is not ours to license.** That covers `original/`, `assets/`, `disasm/`, `captures/` and anything quoted from the game elsewhere. We can't pass on any rights to those parts, so if you want to reuse them, that is between you and their authors. See [LICENSE](LICENSE) for the details.
+
+**Why this exists.** The 1992 readme asks, "Why not copy it for everyone in existence?" This is our attempt. Few people still have an Atari ST, and we would like the game to be played and remembered, not lost. So the original is here untouched, its authors are credited, and nobody makes any money from it.
+
+If you are one of those authors: thank you for the game, and we hope you like what we have done with it. If you would rather we changed or removed something, please [open an issue](https://github.com/rainchilddotcom/teserae/issues) and we will.
+
+## Running it
+
+You need Node.js 22.18 or later. There is nothing to install.
+
+```
+npm start          # play at http://localhost:8092, rebuilt on every visit (tools/serve.mts says how to open it on a phone)
+npm start -- --web # play the finished web copy at http://localhost:8093, as it will be on a website
+npm run build      # write dist/teserae.html, and dist/web/ to put on a website
+npm test           # run every test, about 20 seconds; one of them uses Chrome or Edge, if you have it
+npm run types      # check the types; the first time, this downloads the TypeScript compiler
+npm run notes      # redraw the sticky notes, after changing their words in tools/notes.mts (Windows only)
+npm run capture    # play the original and save its screenshots to captures/
+```
+
+To unpack the original and regenerate the disassembly:
+
+```
+node tools/depack_atomik.js
+node tools/depack_ice.js
+node tools/analyze_prg.js
+```

@@ -1,6 +1,6 @@
 # Teserae: reimplementation spec
 
-What to build, exactly. [SPEC.md](SPEC.md) is the background analysis of the original; **where the two disagree, this file wins**. Symbol names (`gorotate`) and hex addresses refer to [disasm/code_disasm.asm](disasm/code_disasm.asm).
+Exactly how this version behaves, and why. [SPEC.md](SPEC.md) describes how the original works; **where the two disagree, this file wins**. Symbol names (`gorotate`) and hex addresses refer to [disasm/code_disasm.asm](disasm/code_disasm.asm).
 
 Confidence labels:
 
@@ -12,17 +12,15 @@ Confidence labels:
 
 ## 1. Goal and scope
 
-A browser version of Teserae (Atari ST, 1992) that plays, looks and sounds like the original, frame for frame, first with no gameplay changes at all. Enhancements come afterwards, as toggles.
+A browser version of Teserae (Atari ST, 1992) that plays, looks and sounds like the original. With the 1992 settings, the game matches it frame for frame. Improvements are toggles.
 
 **In scope:** title screen, game, all effects, music, high score, pause.
 
 **Out of scope:** hard drop, ghost piece, new graphics, online scores.
 
-### 1.1 Two phases (owner's decision)
+### 1.1 A faithful core, with toggles **[choice]**
 
-**Phase A, faithful core.** Reproduce the original's gameplay exactly, bugs included. The only additions sit outside the game itself: the ST desktop it boots from (8.6) and the boss key (6.10).
-
-**Phase B, enhancement toggles.** Start only once phase A passes its tests and is playable. Settings are kept in `localStorage` and changed from the Control Panel (8.7).
+The core reproduces the original's gameplay exactly, bugs included. Everything else sits outside the game itself, such as the ST desktop it boots from (8.6) and the boss key (6.10), or is a toggle. Toggles are kept in `localStorage` and changed from the Control Panel (8.7).
 
 | ID | Toggle | Default | Original behaviour | The other setting |
 |---|---|---|---|---|
@@ -60,7 +58,7 @@ More may be added. Rules:
 
 - TypeScript, no runtime dependencies, Canvas 2D, Web Audio.
 - The build produces one self-contained HTML file with the assets embedded.
-- Current Chrome, Firefox, Safari and Edge on desktop.
+- Current Chrome, Edge, Firefox and Safari, on computers and phones. Safari and iPhones have not been tried yet.
 
 ---
 
@@ -71,7 +69,7 @@ More may be added. Rules:
 | `core/` | Game state, frame step, drawing into planar buffers | No |
 | `video/` | Turns the displayed buffer and palette schedule into RGBA | No |
 | `sound/` | Plays the captured music through a YM2149 emulator | No |
-| `shell/` | Timing, keyboard, canvas, storage | Yes |
+| `shell/` | Desktop, settings, timing, keyboard, canvas, storage | Only `main.ts`, `explain.ts` and `speaker.ts` |
 | `tools/` | Asset conversion, music capture, test oracle (Node only) | No |
 
 `core` must be deterministic: the same seed and the same key byte per frame always give the same buffers.
@@ -125,7 +123,7 @@ The original ignores the operating system and polls the keyboard chip's data reg
 | Boss key | Escape, handled by the shell (6.10) and never sent to `lastKey` | none |
 | Exit to desktop | Help, or Backspace on keyboards without one **[choice]** | `0x62` |
 
-Consequence to keep: tapping Space while holding Right stops the movement, because the last byte is now "Space released".
+Consequence to keep: tapping any other key while holding Right stops the movement, because the last byte is now that key's release. This includes keys the game has no use for. Toggle F4 turns it off.
 
 Losing window focus sets `lastKey = 0`. **[choice]**
 
@@ -136,7 +134,7 @@ Losing window focus sets `lastKey = 0`. **[choice]**
 | Name | At program start | At each new game |
 |---|---|---|
 | `level`, `score`, `levelok` | 1, 0, 0 | reset to 1, 0, 0 |
-| `mask` (gravity, at `0x0556`) | `0x1f` | kept (reset to `0x1f` with F1, phase B) |
+| `mask` (gravity, at `0x0556`) | `0x1f` | kept (reset to `0x1f` with F1) |
 | `xpos`, `ypos` | 5, 0 | reset |
 | `urdead` | 0 | reset |
 | `board` | empty | reset |
@@ -151,7 +149,7 @@ Losing window focus sets `lastKey = 0`. **[choice]**
 | `currlet`, `lettpos` (scroller glyph) | none, 0 | kept |
 | `pauseon`, `pausew` | 0, 0 | kept |
 | `spri1`, `spri2` (piece erase positions) | `visscrn + 0x18` | kept |
-| `hiscore` | 0 (the stored value with F6, phase B) | kept |
+| `hiscore` | 0 (the stored value with F6) | kept |
 
 `spri1` and `spri2` are absolute addresses into a particular buffer. `disobj` erases through `spri2`, so preserve which buffer each one points into.
 
@@ -332,7 +330,7 @@ Escape instantly swaps the whole page for a harmless-looking technical blog arti
 
 **It is also the museum page.** The game page has a header, a short blurb and a "Read the story behind it" button outside the emulated screen, beside the monitor or above it, whichever leaves the picture larger. The button opens this same article. So the article also says who made the game, offers the original program and readme unchanged, and says that the project is unofficial, makes no money, claims no ownership and will be taken down if its authors ask. State only what the original files or a source confirm.
 
-**The article.** An invented blog, plain and slightly dull at first glance, with real content. Working title: *Notes on self-modifying code and other 1992 habits*. No real names beyond the credits, including the music's, no real company branding, and no invented quotes.
+**The article.** An invented blog, plain and slightly dull at first glance, with real content. Working title: *Notes on self-modifying code and other 1992 habits*. No real names beyond the credits, the music's and the magazine's, no real company branding, and no invented quotes.
 
 Each section has a short story, the original 68000 code, and the matching TypeScript:
 
@@ -349,7 +347,7 @@ Each section has a short story, the original 68000 code, and the matching TypeSc
 | Always back up your source | none | The lost source code, from the scroll text |
 
 - The article is `src/article/`. The build (`tools/article.mts`) cuts its listings from `disasm/code_disasm.asm` and from the real source, found by the text of their first and last lines, so neither can drift out of date. The 68000 listings use the original's own symbol names. If a listing cannot be found, the build fails. **[choice]**
-- Keep snippets to about 15 lines.
+- Keep listings short. The build refuses any over 24 lines.
 - It follows the device's light or dark setting: a white flash in a dark room draws the wrong attention. **[choice]**
 
 ---
@@ -460,7 +458,7 @@ if lastKey == SPACE -> new game
 
 The text has a 5-character field at offset 302 of `introtex`. Fill it with the high score, right-aligned and space-padded. The original also overwrites the byte at offset 311 with a space; keep that.
 
-The original forgets the high score on exit. Saving it is toggle F6 (phase B).
+The original forgets the high score on exit. Saving it is toggle F6.
 
 ### 8.5 Glint
 
@@ -496,14 +494,14 @@ The page opens on a homage to the Atari ST's green desktop, with the floppy alre
 - **Glint [choice]:** both marble logos outside the game glint as the title screen's does (8.5), using the same hidden pixels, colours 10 to 15. On the desktop it happens a second after the page appears, every 15 seconds, when the pointer reaches the heading, and when About Teserae opens. On the title screen the heading keeps time with the game. Never during play. For people who ask their device for less movement, only the last two on the desktop: when they point at the heading or open the box.
 - **Size and border:** the desktop, its windows and its pointer keep to 320 × 200, because only the game opens the lower border. Everything outside that is white, colour 0 on an ST desktop, including the picture's last 40 lines. With the CRT look off, the page shows only those 200 lines, and grows to 240 when the program starts. The pixels stay the same size.
 
-### 8.7 The Control Panel (phase B)
+### 8.7 The Control Panel (new)
 
 One panel shows every toggle from 1.1 and lists the keys.
 
 - **Opening:** the F1 key, on the desktop, the title and in a game, or `Options → Control Panel...`. F1, the close box or a click outside closes it. The page stops the browser opening its own help. It does not open while booting.
 - **In a game:** the game freezes behind it and carries on when it closes; held keys are forgotten. The music plays on, so its toggle can be heard. A game paused with P stays paused.
 - **Changing:** Up and Down select, Space or Enter changes, or click a row. Changes apply and are saved at once.
-- **Escape is still the boss key**, and returns to the open panel. This replaces an earlier plan for Escape to close it: closing would have put the game back on screen just when it should vanish. **[choice]**
+- **Escape is still the boss key**, and returns to the open panel. Closing the panel instead would put the game back on screen just when it should vanish. **[choice]**
 - The selected setting is also announced to screen readers.
 
 Storage: `teserae.settings` (JSON) and `teserae.highscore`. Missing, damaged or forbidden storage means the defaults, never an error. The stored high score only ever goes up. Leaving a game with Help counts its score too, since the original would have forgotten it anyway. Turning F6 off stops reading and saving it, but does not erase it. **[choice]**
@@ -569,7 +567,7 @@ All of these are confirmed: the new core has every one of them and matches the o
 ### 10.1 Picture
 
 - Canvas: **320 × 240**. Lines 0–199 are the normal screen, 200–239 the opened lower border.
-- Scale by whole numbers with no smoothing. Black surround. **[choice]**
+- Scale by whole numbers with no smoothing, except where the CRT look (8.7) or a phone needs a size in between. Black surround. **[choice]**
 - Colours: ST 3-bit, `round(n * 255 / 7)` per channel, using the low 3 bits of each digit. **[choice]** An STE would show slightly different shades.
 
 ### 10.2 Palettes
@@ -617,14 +615,14 @@ The game relies on the ST displaying more than the 240 lines we keep. It stops i
 
 - The music is "Atomix (Cybermind)" by Mad Max (Jochen Hippel), listed in the [SNDH archive](https://sndh.atari.org/?ID=2180). The game itself does not credit it. The project owner identified it. The archive dates it 1990 and gives the same loop length, 28,032 ticks. Run side by side in the interpreter, both copies set the sound chip identically on all 32,984 ticks compared, which is the whole tune and its loop. Teserae's file has about 1,350 more bytes of song data, but the tune never reads them and the song list holds no second tune. Include it in the credits.
 - One tune, started once at program start. It is **not** restarted by the title screen or a new game. There are no sound effects.
-- The player code in `musix.bin` is position-independent and I found no hardware access other than the sound chip. Init is at offset `0` with `d0 = 1`; the 50 Hz tick is at offset `0x1a`.
+- The player code in `musix.bin` is position-independent and seems to use no hardware except the sound chip. Init is at offset `0` with `d0 = 1`; the 50 Hz tick is at offset `0x1a`.
 - **Approach [choice]:** do not port the player. `tools/oracle/music.ts` runs it alone in the 68000 interpreter and notes the sound chip registers on every tick. The build embeds the result, a **register dump**: instructions for the chip, not audio, about 9 KB squeezed. Every tick writes registers 0–10; some also write 11–13. Writes to register 13 are kept as events, because they restart the envelope even when the value is unchanged.
 - **Length:** the player's memory repeats exactly, so this is certain. The tune loops every 28,032 ticks (9 min 20.6 s). The first 4,096 ticks (82 s) are stored separately, because the first pass differs slightly from later ones. The loop returns to tick 4,096.
-- **At runtime**, `src/sound/` emulates the YM2149 at 2 MHz (250,000 steps a second), applies one set of registers every 1/50 s, and filters down to the browser's sample rate. `src/shell/speaker.ts` queues the result in 0.1 s blocks, 0.4 s ahead. This replaced the `AudioWorklet` first planned here, which is less dependable when the page is opened straight from disk.
+- **At runtime**, `src/sound/` emulates the YM2149 at 2 MHz (250,000 steps a second), applies one set of registers every 1/50 s, and filters down to the browser's sample rate. `src/shell/speaker.ts` queues the result in 0.1 s blocks, 0.4 s ahead. An `AudioWorklet` would be less dependable when the page is opened straight from disk.
 - **Approximate:** the three voices are simply added. A real ST's output circuit mixes them slightly unevenly.
 - The tune starts with the title screen, plays on through new games and pauses, stops on exit, and freezes while the page is hidden.
 - Music runs on the audio clock and is not tied to game frames.
-- Music on/off is toggle F5 (phase B).
+- Music on/off is toggle F5.
 
 Browsers block sound until the player interacts. The click that boots the game from the desktop (8.6) provides that.
 
@@ -632,13 +630,14 @@ Browsers block sound until the player interacts. The click that boots the game f
 
 ## 11. Proving it is faithful
 
-The **test oracle** is a small 68000 interpreter in Node that runs the real game. It is built, in `tools/oracle/`:
+The **test oracle** is a small 68000 interpreter in Node that runs the real game. It is in `tools/oracle/`:
 
 | File | Purpose |
 |---|---|
 | `cpu68000.ts` | The processor. Reusable; knows nothing about the ST |
 | `atari-st.ts` | Memory, program loader, system calls, palette, keyboard, sound writes |
 | `teserae.ts` | Runs the game frame by frame and exposes its state |
+| `music.ts` | Runs the music player alone, and notes what it sends to the sound chip |
 | `capture.ts` | Saves real screenshots (`npm run capture`) |
 
 Run the tests with `npm test`. How it works:
@@ -649,9 +648,9 @@ Run the tests with `npm test`. How it works:
 - It does not need to be cycle-accurate.
 - Keep the 68000 processor code in its own file with no Teserae or ST knowledge, so it can be reused in other projects.
 
-**Main test:** give the original and the port the same seed and the same key script, with the original's settings (1.1). After every frame, compare both screen buffers (lines 0–237), `board`, `score`, `level`, `xpos`, `ypos` and the palettes. The target is **zero differences**, and `npm test` now achieves it. The core is in `src/core/`; the comparisons are `tests/same-*.test.ts`, built on `tests/compare.ts`. Any change to the core must keep them passing.
+**Main test:** give the original and the port the same seed and the same key script, with the original's settings (1.1). After every frame, compare both screen buffers (lines 0–239), `board`, `score`, `level`, `xpos`, `ypos` and the palettes. There must be **no differences**. The core is in `src/core/`; the comparisons are `tests/same-*.test.ts`, built on `tests/compare.ts`. Any change to the core must keep them passing. If the oracle contradicts this file, the oracle is right: fix this file, then the code.
 
-Scripts must cover:
+The scripts cover:
 
 1. Title: the full text loop and a glint
 2. 3,000 frames of play using every key
@@ -662,9 +661,9 @@ Scripts must cover:
 7. All 8 wallpapers (16,000 frames)
 8. Pieces against both walls, and a last-frame sideways move
 
-In phase B, each toggle gets its own test. For example, with F1 on, one test reaches level 4, dies, restarts, and checks that the first piece falls at 32 frames per row.
+Each toggle has its own test. `tests/page.test.ts` also opens the finished page in a real browser. For example, with F1 on, one test reaches level 4, dies, restarts, and checks that the first piece falls at 32 frames per row.
 
-The oracle does not cover raster line positions, sound chip accuracy or how it feels to play. Those need eyes and ears, ideally yours.
+The oracle does not cover raster line positions, sound chip accuracy or how it feels to play. Those need eyes and ears.
 
 ---
 
@@ -683,19 +682,4 @@ Generated from the files already in `assets/` by one build script and embedded i
 
 Text offsets are relative to the end of the 28-byte program header.
 
-Credit in the desktop's `Desk → About` box: The Albanian Sausage Corporation; code Ste B, graphics The Outrunner (Nick), font Spaz, music Mad Max (Jochen Hippel). The original's readme invites people to copy the game, but that does not cover reusing its parts, and the music's rights are separate (10.5). Settle both before publishing the game anywhere.
-
----
-
-## 13. Build order for step 4
-
-| # | Deliverable | Done when |
-|---:|---|---|
-| 1 | Oracle (**done**) | The original reaches the title and a game, and its buffers render as recognisable screens |
-| 2 | Game core and drawing (**done**) | The main test shows zero differences |
-| 3 | Picture and shell (**done**) | It boots from the desktop and is playable in a browser at 50 Hz |
-| 4 | Music (**done**) | The register dump loops and plays |
-| 5 | Finish phase A (**done**; the owner played it and found it authentic) | The desktop, boss key, credits and single-file build work, and the project owner has played it |
-| 6 | Phase B toggles (**done**) | Settings screen, `localStorage`, one test per toggle |
-
-If the oracle contradicts this spec, the oracle is right: fix the spec, then the code.
+Credit in the desktop's `Desk → About` box: The Albanian Sausage Corporation; code Ste B, graphics The Outrunner (Nick), font Spaz, music Mad Max (Jochen Hippel). The game, its parts and its music still belong to their authors. [LICENSE](LICENSE) says what is and is not covered, and how to ask for something to be changed or removed.

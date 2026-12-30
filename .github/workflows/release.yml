@@ -1,5 +1,5 @@
 # Pushing a version tag, such as v1.0.0, tests that version, puts it on GitHub Pages
-# and offers it as a download. The README says how to make one.
+# and offers it as a download. RELEASING.md says how to make one.
 name: Release
 on:
   push:
