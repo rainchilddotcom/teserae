@@ -1,6 +1,8 @@
 // What the web copy has and the single file does not. For phones, a description
 // and icons, so that it can go on the home screen like an app. For chat programs,
-// a title and a picture to show when someone shares the link.
+// a title and a picture to show when someone shares the link. And a helper that
+// keeps it working without a connection.
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 import { SLIM_T } from '../src/shell/logos.ts';
@@ -9,7 +11,7 @@ import { Memory } from '../src/shell/settings.ts';
 import { loadAssets } from './assets.mts';
 
 /** Where the game will be. Chat programs need the picture's full address. */
-const SITE = 'https://www.rainchild.com/teserae/';
+const SITE = 'https://rainchilddotcom.github.io/teserae/';
 
 /** A PNG from rows of bytes, each starting with a 0 for "no filter". Colour type 0 is grey, and 2 is RGB. */
 function png(width: number, height: number, type: 0 | 2, rows: Uint8Array): Uint8Array {
@@ -75,8 +77,7 @@ export const installFiles: Record<string, string | Uint8Array> = {
   'preview.png': previewPng(),
 };
 
-/** use-credentials, or the manifest would be refused while the page has a password. */
-const LINKS = `<link rel="manifest" id="manifest" href="manifest.json" crossorigin="use-credentials">
+const LINKS = `<link rel="manifest" id="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${SITE}">
@@ -94,4 +95,17 @@ const LINKS = `<link rel="manifest" id="manifest" href="manifest.json" crossorig
 export function installable(page: string): string {
   if (page.split('<style>').length !== 2) throw new Error('expected exactly one <style>');
   return page.replace('<style>', () => `${LINKS}<style>`);
+}
+
+const sha256 = (content: string | Uint8Array) => createHash('sha256').update(content).digest('hex');
+const HELPER = `<script>addEventListener('load', () => { navigator.serviceWorker?.register('sw.js').catch(() => {}); });</script>\n`;
+
+/** Everything to put on a website, by file name. */
+export function webCopy(page: string): Record<string, string | Uint8Array> {
+  const files = { 'index.html': installable(page).replace('<style>', () => `${HELPER}<style>`), ...installFiles };
+  // Nobody needs the picture for chat programs while offline.
+  const kept = Object.entries(files).filter(([name]) => name !== 'preview.png').map(([name, content]) => [name === 'index.html' ? '' : name, sha256(content)]);
+  const list = JSON.stringify(Object.fromEntries(kept), null, 2);
+  const helper = readFileSync(new URL('../src/offline.js', import.meta.url), 'utf8').replace("'%FILES%'", () => list).replace('%VERSION%', sha256(list).slice(0, 12));
+  return { ...files, 'sw.js': helper };
 }

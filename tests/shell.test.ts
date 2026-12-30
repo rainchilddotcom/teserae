@@ -11,8 +11,8 @@ import { Machine } from '../src/shell/machine.ts';
 import { Memory } from '../src/shell/settings.ts';
 import { BLACK, WHITE } from '../src/shell/paint.ts';
 import { loadAssets } from '../tools/assets.mts';
-import { buildPage, buildUnlisted, passwordFiles } from '../tools/build.mts';
-import { iconPng, installFiles } from '../tools/install.mts';
+import { buildPage } from '../tools/build.mts';
+import { iconPng, installFiles, installable, webCopy } from '../tools/install.mts';
 
 const README = readFileSync(new URL('../original/Read_me.txt', import.meta.url), 'latin1');
 const assets = loadAssets();
@@ -139,7 +139,7 @@ test('the readme fits its window with no words lost', () => {
 
 test('the built page is one self-contained file, and its game plays exactly like the source', () => {
   const page = buildPage();
-  assert.doesNotMatch(page, /<(img|iframe)|<link(?![^>]+href="data:)|<script[^>]+src=|https?:\/\/(?!www\.w3\.org\/2000\/svg|www\.rainchild\.com['"]|github\.com\/rainchilddotcom\/teserae['"]|www\.stformat\.com\/stf38\/|www\.atarimania\.com\/(mags\/pdf|games)\/)/);
+  assert.doesNotMatch(page, /<(img|iframe)|<link(?![^>]+href="data:)|<script[^>]+src=|https?:\/\/(?!www\.w3\.org\/2000\/svg|www\.rainchild\.com['"]|github\.com\/rainchilddotcom\/teserae(\/issues)?['"]|sndh\.atari\.org\/\?ID=2180"|www\.stformat\.com\/stf38\/|www\.atarimania\.com\/(mags\/pdf|games)\/)/);
   const code = page.split('<script type="module">')[1].split('</script>')[0];
   // Run everything but main.ts, which needs a browser.
   const library = code.slice(0, code.lastIndexOf('const module0 = '));
@@ -203,16 +203,9 @@ test('the readme scroll bar: drag, page, and hold the arrows', () => {
   assert.equal(d.view, 'files', 'the close box still works');
 });
 
-test('the unlisted page asks not to be indexed, and does not link to the source', () => {
-  const page = buildUnlisted();
-  assert.match(page, /<meta name="robots" content="noindex, nofollow">/);
-  assert.doesNotMatch(page, /github/i);
-  assert.doesNotMatch(buildPage(), /noindex/);
-});
-
 test('only the web copy can be put on a home screen', () => {
   assert.doesNotMatch(buildPage(), /rel="manifest"|apple-touch-icon|og:/);
-  const page = buildUnlisted(), manifest = JSON.parse(String(installFiles['manifest.json']));
+  const page = installable(buildPage()), manifest = JSON.parse(String(installFiles['manifest.json']));
   const linked = [...page.matchAll(/<link rel="(?:manifest|apple-touch-icon)"[^>]* href="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(linked, ['manifest.json', 'icon-180.png']);
   for (const { src, sizes } of [...manifest.icons, { src: 'icon-180.png', sizes: '180x180' }]) {
@@ -231,7 +224,7 @@ test('only the web copy can be put on a home screen', () => {
 });
 
 test('a shared link has a title, a description and a picture', () => {
-  const page = buildUnlisted(), tag = (name: string) => page.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]+)">`))?.[1];
+  const page = installable(buildPage()), tag = (name: string) => page.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]+)">`))?.[1];
   assert.match(page, /<meta name="description" content="[^"]{50,160}">/);
   assert.ok(tag('og:title') && tag('og:description'));
   assert.equal(tag('twitter:card'), 'summary_large_image');
@@ -242,9 +235,56 @@ test('a shared link has a title, a description and a picture', () => {
   assert.ok(rows.filter((v) => v > 100).length > rows.length / 4, 'the title screen is showing');
 });
 
-test('the password files hold no plain password', () => {
-  const files = passwordFiles({ user: 'friend', password: 'password', folder: '/home/someone/example.com/teserae/' });
-  assert.equal(files['.htpasswd'], 'friend:{SHA}W6ph5Mm5Pz8GgiULbPgzG37mj9g=\n'); // a published example of Apache's format
-  assert.match(files['.htaccess'], /AuthUserFile "\/home\/someone\/example\.com\/teserae\/\.htpasswd"/);
-  assert.match(files['.htaccess'], /^ErrorDocument 401 "<[^"]+url=\/'[^"]+"$/m, 'a page, not an address');
+test('offline: the web copy keeps every file or none, updates itself, and leaves other pages alone', async () => {
+  const scope = 'https://example.com/teserae/';
+  type Kept = Map<string, Response>;
+  const store = new Map<string, Kept>([['someone-else', new Map()]]);
+  const caches = {
+    open: async (name: string) => { if (!store.has(name)) store.set(name, new Map()); const kept = store.get(name)!; return { put: async (url: string, r: Response) => { kept.set(url, r); }, match: async (url: string) => kept.get(url)?.clone() }; },
+    keys: async () => [...store.keys()], delete: async (name: string) => store.delete(name),
+  };
+  let server: Record<string, string | Uint8Array> | undefined;
+  const fetch = async (what: string | { url: string }) => {
+    if (!server) throw new TypeError('offline');
+    const name = (typeof what === 'string' ? what : what.url).slice(scope.length) || 'index.html';
+    return Object.hasOwn(server, name) ? new Response(server[name] as BodyInit) : new Response('', { status: 404 });
+  };
+  /** The browser's side of it: start a helper, and send it things. */
+  const start = (code: string) => {
+    const heard: Record<string, (e: object) => void> = {};
+    const self = { registration: { scope }, skipWaiting: async () => {}, clients: { claim: async () => {} }, addEventListener: (type: string, f: (e: object) => void) => { heard[type] = f; } };
+    new Script(code).runInContext(createContext({ self, caches, fetch, crypto, URL, Uint8Array }));
+    const wait = (type: string) => { let done: Promise<void> | undefined; heard[type]({ waitUntil: (p: Promise<void>) => { done = p; } }); return done!; };
+    const get = async (url: string, method = 'GET') => { let answer: Promise<Response> | undefined; heard.fetch({ request: { url, method }, respondWith: (p: Promise<Response>) => { answer = p; } }); return answer && (await answer).text(); };
+    return { wait, get };
+  };
+  const one = webCopy(buildPage()), two = webCopy(buildPage().replace('Read the story behind it', 'Read the story'));
+  assert.ok(one['sw.js'] !== two['sw.js'] && webCopy(buildPage())['sw.js'] === one['sw.js'], 'a new helper only when something changed');
+
+  server = one;
+  const first = start(String(one['sw.js']));
+  await first.wait('install');
+  await first.wait('activate');
+  server = undefined;
+  for (const url of ['', 'index.html', '?from=somewhere', '#tune']) assert.equal(await first.get(scope + url), one['index.html'], url);
+  assert.equal(await first.get(`${scope}manifest.json`), one['manifest.json']);
+  for (const url of [`${scope}preview.png`, 'https://example.com/', 'https://example.com/other/']) assert.equal(await first.get(url), undefined, 'not ours to answer');
+  assert.equal(await first.get(scope, 'POST'), undefined);
+
+  // A release where the server still sends one old file, then all the new ones.
+  server = { ...two, 'index.html': one['index.html'] };
+  const second = start(String(two['sw.js']));
+  await assert.rejects(second.wait('install'), /not the expected file: the page/);
+  assert.equal(await first.get(scope), one['index.html'], 'the old version still works');
+  server = two;
+  await second.wait('install');
+  await second.wait('activate');
+  server = undefined;
+  assert.equal(await second.get(scope), two['index.html']);
+  assert.deepEqual([...store.keys()].map((k) => k.replace(/-[0-9a-f]{12}$/, '')), ['someone-else', 'teserae'], 'only the old version is removed');
+});
+
+test('only the web copy has the offline helper', () => {
+  assert.doesNotMatch(buildPage() + installable(buildPage()), /serviceWorker/);
+  assert.match(String(webCopy(buildPage())['index.html']), /serviceWorker\?\.register\('sw\.js'\)/);
 });

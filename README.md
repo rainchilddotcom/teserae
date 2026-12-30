@@ -75,8 +75,8 @@ You need Node.js 22.18 or later. There is nothing to install.
 
 ```
 npm start          # play at http://localhost:8092, rebuilt on every visit (tools/serve.mts says how to open it on a phone)
-npm run build      # write dist/teserae.html
-npm run build:unlisted  # write dist/unlisted/teserae/ to upload, behind a password from .env.unlisted
+npm start -- --web # play the finished web copy at http://localhost:8093, as it will be on a website
+npm run build      # write dist/teserae.html, and dist/web/ to put on a website
 npm test           # run every test, about 20 seconds
 npm run notes      # redraw the sticky notes, after changing their words in tools/notes.mts (Windows only)
 npm run capture    # play the original and save screenshots to captures/
