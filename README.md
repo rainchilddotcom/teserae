@@ -121,6 +121,7 @@ npm test           # run every test, about 20 seconds; one of them uses Chrome o
 npm run types      # check the types; the first time, this downloads the TypeScript compiler
 npm run notes      # redraw the sticky notes, after changing their words in tools/notes.mts (Windows only)
 npm run tokens     # bring the story page's chart of AI tokens up to date, before each commit (tools/tokens.mts says how)
+npm run release    # publish a new version (RELEASING.md says what to do first)
 npm run capture    # play the original and save its screenshots to captures/
 ```
 

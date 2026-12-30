@@ -24,10 +24,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # every branch, for the next check
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           package-manager-cache: false
+      - name: Check that the tag is on main, or on a hotfix- branch
+        run: |
+          if [ -z "$(git branch --remotes --contains HEAD --list 'origin/main' 'origin/hotfix-*')" ]; then
+            echo "::error::The tag $GITHUB_REF_NAME is not on main or a hotfix- branch. Merge it first, then tag main."
+            exit 1
+          fi
       - name: Check that the tag matches the version in package.json
         run: |
           version="v$(node -p "require('./package.json').version")"
@@ -42,6 +49,14 @@ jobs:
           cp dist/web/* LICENSE dist/teserae/
           cd dist
           python3 -m zipfile -c teserae-web.zip teserae/
+      - name: Find the description written for this version
+        run: |
+          # Fetched again, because the checkout can leave the tag without its message.
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          touch dist/description.md
+          if [ "$(git cat-file -t "refs/tags/$GITHUB_REF_NAME")" = tag ]; then
+            git for-each-ref --format='%(contents:body)' "refs/tags/$GITHUB_REF_NAME" > dist/description.md
+          fi
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist/web
@@ -51,6 +66,7 @@ jobs:
           path: |
             dist/teserae.html
             dist/teserae-web.zip
+            dist/description.md
           if-no-files-found: error
 
   publish:
@@ -82,7 +98,8 @@ jobs:
           name: downloads
       - name: Create the release
         run: |
-          cat > notes.md <<'END'
+          cat description.md - > notes.md <<'END'
+
           **To play offline,** download `teserae.html` and open it in a browser. It is the whole game in one file.
 
           **To put it on your own website,** download `teserae-web.zip` and upload the `teserae` folder inside it.

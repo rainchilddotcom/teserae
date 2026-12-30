@@ -2,13 +2,24 @@
 
 GitHub tests every push, and keeps the built game for 14 days at the bottom of the run's page under **Actions**. Pushing a version tag also puts that version on the game's page and offers it as a download. The number is shown under **Desk → About Rainchild**.
 
-```
-npm version 1.0.0-rc.1   # a trial release; it goes on the page too
-npm version 1.0.0        # a release
-git push --follow-tags
-```
+1. Change the number, commit it and get it onto `main`:
 
-`npm version` changes `package.json`, commits it and makes the tag, so commit everything else first. After 1.0.0 the numbers mean:
+   ```
+   npm version 1.0.1 --no-git-tag-version
+   ```
+
+   For a trial release, use a number like `1.1.0-rc.1`. It goes on the page too.
+2. On `main`, with everything pushed:
+
+   ```
+   npm run release
+   ```
+
+   It checks that all is well, runs the tests, shows what is new and asks for a description, which goes at the top of the release page. Nothing is published until you type yes.
+
+Only `main` can be released, or for emergencies a branch whose name starts with `hotfix-`. Merge that into `main` afterwards.
+
+After 1.0.0 the numbers mean:
 
 - **2.0.0:** the game plays differently by default
 - **1.1.0:** something new
