@@ -320,7 +320,7 @@ Escape instantly swaps the whole page for a harmless-looking technical blog arti
 
 - It works everywhere: the desktop, the title screen, play, pause and game over. So Escape does nothing else anywhere; the desktop's readme closes with its close box or Enter.
 - **Everything freezes, unlike the original's pause:** no frames run, the effects stop and the music is silent. On return, the music carries on from the same point.
-- Set `lastKey = 0` on return. If the game was paused with P, it is still paused.
+- Set `lastKey = 0` on return. A game in play is paused on return, as when the player comes back from another window, with the sticky note to say how to carry on. The Control Panel does not do this: closing it carries straight on. **[choice]**
 - The browser tab's title and icon change too, and change back afterwards.
 - Switch within one browser refresh, with no animation. Build the article at startup so nothing has to load.
 - The article scrolls normally. While it is showing, no other key reaches the game.

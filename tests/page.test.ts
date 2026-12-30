@@ -48,5 +48,12 @@ test('the page opens in a browser, its links work from the keyboard, and the gam
   await new Promise((done) => setTimeout(done, 500)); // the black between scenes
   await browser.press('Space');
   await reach('game');
+
+  const visible = (id: string) => browser.ask(`document.getElementById('${id}').checkVisibility()`);
+  await browser.press('Escape');
+  assert.deepEqual([await visible('article'), await visible('game')], [true, false]);
+  await browser.press('Escape');
+  await until('the note that says the game is paused', () => visible('paused'));
+  assert.equal(await visible('article'), false);
   assert.deepEqual(browser.errors, []);
 });

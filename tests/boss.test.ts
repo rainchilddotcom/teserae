@@ -4,11 +4,11 @@ import { test } from 'node:test';
 import type { Machine } from '../src/shell/machine.ts';
 import { buildArticle } from '../tools/article.mts';
 import { readWork } from '../tools/tokens.mts';
-import { newMachine, playing, press, run } from './helpers.ts';
+import { newMachine, onTitle, playing, press, run } from './helpers.ts';
 
 const picture = (m: Machine) => Buffer.from(m.pixels.buffer).toString('latin1');
 
-test('Escape freezes everything, and Escape again carries on exactly as if nothing had happened', () => {
+test('Escape freezes everything, and the game is paused on the way back, then carries on from the same moment', () => {
   const m = playing(), same = playing();
   for (const each of [m, same]) run(each, 100);
   const before = picture(m);
@@ -22,7 +22,16 @@ test('Escape freezes everything, and Escape again carries on exactly as if nothi
   assert.equal(picture(m), before);
   m.keyDown('Escape', false);
   assert.ok(!m.boss);
-  same.keyboard.clear();
+  assert.equal(m.note, 'paused', 'time to get ready');
+  const { x, y, counter } = m.game!;
+  run(m, 100);
+  assert.deepEqual([m.game!.x, m.game!.y, m.game!.counter], [x, y, counter]);
+
+  // The pause is the game's own, so afterwards it matches one that was paused in the ordinary way.
+  same.lookAway();
+  run(same, 100);
+  for (const each of [m, same]) press(each, 'KeyP');
+  assert.equal(m.stage, 'play');
   for (let i = 0; i < 300; i++) { run(m, 1); run(same, 1); assert.equal(picture(m), picture(same)); }
 });
 
@@ -47,6 +56,18 @@ test('Escape works everywhere, a held Escape counts once, and held keys are forg
   m.keyDown('ArrowLeft', false);
   there();
   assert.equal(m.keyboard.last, 0);
+});
+
+test('only a game in play is paused: not the title, a finished game or the Control Panel', () => {
+  const there = (m: Machine) => { m.toggleBoss(); m.toggleBoss(); return m.stage; };
+  assert.equal(there(onTitle()), 'title');
+  const m = playing();
+  m.keyDown('F1', false);
+  assert.equal(there(m), 'panel');
+  m.keyDown('F1', false);
+  assert.equal(m.stage, 'play', 'closing the Control Panel carries straight on');
+  m.game!.dead = true;
+  assert.equal(there(m), 'over');
 });
 
 test('a game paused with P is still paused afterwards', () => {

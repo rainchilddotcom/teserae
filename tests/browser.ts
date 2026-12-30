@@ -21,7 +21,11 @@ export async function until<T>(what: string, attempt: () => T | Promise<T>): Pro
   throw new Error(`waited too long for ${what}`);
 }
 
-const KEYS = { Enter: { key: 'Enter', text: '\r', windowsVirtualKeyCode: 13 }, Space: { key: ' ', text: ' ', windowsVirtualKeyCode: 32 } };
+const KEYS = {
+  Enter: { key: 'Enter', text: '\r', windowsVirtualKeyCode: 13 },
+  Space: { key: ' ', text: ' ', windowsVirtualKeyCode: 32 },
+  Escape: { key: 'Escape', windowsVirtualKeyCode: 27 },
+};
 
 export class Browser {
   /** Anything the page got wrong: exceptions, and files that would not load. */

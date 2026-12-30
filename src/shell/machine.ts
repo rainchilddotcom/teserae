@@ -100,8 +100,9 @@ export class Machine {
 
   // ---- input -----------------------------------------------------------
 
-  /** For Escape, and the article's own way back. Either returns to the same moment. */
+  /** For Escape, and the article's own way back. Either returns to the same moment, with a game in play paused. */
   toggleBoss() {
+    this.lookAway();
     this.boss = !this.boss;
     this.keyboard.clear();
     this.desktop.release();
@@ -196,7 +197,7 @@ export class Machine {
     if (this.stage === 'over') return this.record === undefined ? undefined : 'record';
     return this.stage === 'desktop' && this.desktop.view === 'files' && !this.started ? 'start' : undefined;
   }
-  /** Pause a game in play, because the player has gone to another window. It is the game's own pause. */
+  /** Pause a game in play, because the player has gone to another window or to the boss page. It is the game's own pause. */
   lookAway() {
     if (this.boss || this.stage !== 'play' || this.where !== 'game') return;
     this.game!.paused = true;
