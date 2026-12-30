@@ -21,7 +21,8 @@ createServer((req, res) => {
   }
   if (name) { res.writeHead(404).end(); return; }
   try {
-    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(installable(buildPage()));
+    const page = installable(buildPage()); // before the headers, so that a mistake can still be shown
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(page);
   } catch (e) {
     res.writeHead(500, { 'content-type': 'text/plain' }).end(String(e));
   }

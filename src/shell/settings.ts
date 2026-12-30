@@ -48,17 +48,18 @@ export class Memory {
   constructor(store?: Store) {
     this.store = store;
     this.hidden = this.read(HIDDEN_KEY) === 'true';
+    Object.assign(this.settings, this.saved());
+  }
+  private saved(): Partial<Settings> {
     let saved: unknown;
     try { saved = JSON.parse(this.read(SETTINGS_KEY) ?? '{}'); } catch { /* damaged: use the defaults */ }
-    if (typeof saved !== 'object' || !saved) return;
-    for (const { id } of CHOICES) {
-      const value = (saved as Record<string, unknown>)[id];
-      if (typeof value === 'boolean') this.settings[id] = value;
-    }
+    if (typeof saved !== 'object' || !saved) return {};
+    return Object.fromEntries(CHOICES.map(({ id }) => [id, (saved as Record<string, unknown>)[id]]).filter(([, value]) => typeof value === 'boolean'));
   }
+  /** Saves only this change, so that two open tabs do not undo each other's. */
   toggle(id: keyof Settings) {
     this.settings[id] = !this.settings[id];
-    this.write(SETTINGS_KEY, JSON.stringify(this.settings));
+    this.write(SETTINGS_KEY, JSON.stringify({ ...this.settings, ...this.saved(), [id]: this.settings[id] }));
   }
 
   reset(to: Settings) {

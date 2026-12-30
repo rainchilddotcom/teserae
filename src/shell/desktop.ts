@@ -119,13 +119,17 @@ export class Desktop {
     if (!on && this.selected === 'scroller') this.selected = 'game';
   }
   notice(...lines: string[]) { this.noticeText = lines; this.view = 'notice'; }
-  /** What an open menu would tell someone who cannot see it. */
+  /** What an open window or menu would tell someone who cannot see it. */
   describe(): string {
     if (this.view === 'notice') return this.noticeText.join(' ');
+    if (this.view === 'reader') return `${FILES[this.reading].name}: ${this.lines.filter((s) => /[^TESRA= ]/.test(s)).join(' ')}`; // without the banner
+    if (this.view === 'rainchild') return [...RAINCHILD, this.version && `Version ${this.version}`].join(' ');
+    if (this.view === 'about') return `Teserae, 1992, The Albanian Sausage Corporation. ${CREDITS.map((c) => c.join(': ')).join('. ')}. High score: ${this.best}.`;
     if (this.view !== 'menu') return '';
     const e = MENUS[this.menu].entries[this.entry], on = e && this.ticked(e.does);
     return e ? e.label + (on === undefined ? '' : on ? ': on' : ': off') : `${MENUS[this.menu].title} menu`;
   }
+  private get best() { return this.highScore === undefined ? 'Not being saved' : this.highScore ? String(this.highScore) : 'None yet'; }
   private ticked(does: Action | AboutBox): boolean | undefined {
     return does === 'hidden' ? this.hiddenFiles : does === 'crt' ? this.crt : undefined;
   }
@@ -382,7 +386,7 @@ export class Desktop {
     CREDITS.forEach(([job, name], i) => { p.text(job, x + 8, y + 73 + i * 10); p.text(name, x + 80, y + 73 + i * 10); });
     rule(115);
     p.text('High score', x + 8, y + 121);
-    const best = this.highScore === undefined ? 'Not being saved' : this.highScore ? String(this.highScore) : 'None yet';
+    const { best } = this;
     p.text(best, x + w - 8 - best.length * 8, y + 121);
     rule(133);
   }

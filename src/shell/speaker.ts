@@ -21,7 +21,7 @@ export class Speaker {
 
   /** Browsers allow sound only from a click or key press, so call this in one. */
   unlock() {
-    this.context ??= new AudioContext();
+    try { this.context ??= new AudioContext(); } catch { return; } // no sound here: play on without it
     void this.context.resume();
   }
 

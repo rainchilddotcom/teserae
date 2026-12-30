@@ -29,7 +29,7 @@ A browser version of Teserae (Atari ST, 1992) that plays, looks and sounds like 
 | **F1** | Reset speed on new game | **On** | Off: `setlev` has no case for level 1, so dying on level 4 makes the next level 1 run at level 4 speed | On: every new game starts with mask `0x1f` |
 | **F2** | Double-chance L | **Off** (chosen after playtesting) | On: shape 7 duplicates shape 1 | Off: seven shapes, equally likely |
 | **F3** | True random pieces | **On** (chosen after playtesting) | Off: the ST's fixed 2,048-draw sequence | On: browser random numbers |
-| **F4** | Rotate while moving | **On** | Off: tapping Space cancels a held direction | On: the held direction carries on |
+| **F4** | Rotate while moving | **On** | Off: tapping any other key cancels a held direction | On: the held direction carries on |
 | **F5** | Music | **On** | On | Off: silent. The **M** key also switches it during play, on the title and while paused. The tune keeps its place in time while muted |
 | **F6** | Save high score | **On** | Off: forgotten on exit | On: kept in `localStorage` |
 | **F7** | Up arrow rotates | **On** | Off: only Space rotates | On: Up also rotates, for one-handed play. It must not start a game |
@@ -536,7 +536,7 @@ Storage: `teserae.settings` (JSON) and `teserae.highscore`. Missing, damaged or 
 - **A new high score:** a third note, at game over, gives the score if it beat the high score. It stays until the next game, or until it is chosen. Its digits are ten small drawings that the page lines up, so it needs no font.
 - **Lettering:** drawn from Shantell Sans (SIL Open Font License, `src/notes/OFL.txt`). The font is kept beside the drawings, and `npm run notes` draws them from it. Neither is part of the page.
 - **Switching them off:** toggle F13 covers all three notes. Everything they describe still works without them.
-- **Pausing:** whenever the game is paused, another sticky note says how to carry on. Choosing the note, or pressing P, carries on at once. (The original ignores P for a second after each press. The game's core still does, but the shell answers first.) Switching to another window or tab during play also pauses the game, and it never carries on by itself. On phones, only leaving the page counts.
+- **Pausing:** whenever the game is paused, another sticky note says how to carry on. Choosing the note, or pressing P, carries on at once. (The original ignores P for a second after each press. The game's core still does, but the shell answers first. With sticky notes off, as in 1992, it is left to the core.) Switching to another window or tab during play also pauses the game, and it never carries on by itself. On phones, only leaving the page counts.
 - **The pointer:** the ST's own cannot leave its screen, so over the monitor's borders the visitor's usual one appears instead.
 - **The article's listings:** each pair has a summary in plain English, closed at first, and a tour that explains the lines. Choosing a line, in either listing, shows its explanation and lights up the lines that match it in both. The build fails if any line of code has no explanation, so they cannot fall behind the code.
 

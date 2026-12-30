@@ -2,7 +2,8 @@
 // the page. The build fills in FILES, so any change to the page changes this file
 // too, which is how browsers notice a new version. It is ready for the next visit.
 const FILES = '%FILES%'; // each file's name and SHA-256; '' is the page itself
-const KEPT = 'teserae-%VERSION%';
+// Everything at the same web address shares one store, so say whose files these are.
+const OURS = `teserae ${self.registration.scope} `, KEPT = `${OURS}%VERSION%`;
 
 const address = (name) => new URL(name, self.registration.scope).href;
 const sha256 = async (bytes) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -18,13 +19,14 @@ async function keep() {
   await Promise.all(files.map(([url, answer]) => kept.put(url, answer)));
   await self.skipWaiting();
 }
-/** Other pages at the same address have their own, so only remove ours. */
+/** Remove this copy's older files, and nobody else's. */
 async function tidy() {
-  for (const name of await caches.keys()) if (name.startsWith('teserae-') && name !== KEPT) await caches.delete(name);
+  for (const name of await caches.keys()) if (name.startsWith(OURS) && name !== KEPT) await caches.delete(name);
   await self.clients.claim();
 }
 async function find(request, url) {
-  return await (await caches.open(KEPT)).match(url) ?? fetch(request);
+  const kept = await caches.open(KEPT).then((files) => files.match(url)).catch(() => {}); // damaged: use the connection
+  return kept ?? fetch(request);
 }
 
 self.addEventListener('install', (e) => e.waitUntil(keep()));

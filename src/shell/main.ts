@@ -4,6 +4,7 @@ import { GLOW_HEIGHT, GLOW_WIDTH, SIDE, TOP, TUBE_HEIGHT, TUBE_WIDTH, brighten, 
 import { Clock } from './clock.ts';
 import { explain } from './explain.ts';
 import { Fingers } from './fingers.ts';
+import { keyName } from './keys.ts';
 import { LIGHTS, SLIM_T, marble } from './logos.ts';
 import { DESK_HEIGHT } from './desktop.ts';
 import { Machine } from './machine.ts';
@@ -113,7 +114,7 @@ function resize() {
     wide -= BESIDE * ratio;
     high = clientHeight * ratio;
   }
-  const fit = fitIn(wide, high);
+  const fit = Math.max(fitIn(wide, high), 0.1); // a hidden frame has no size at all
   const whole = Math.floor(fit), scale = whole < 1 || padded || (crt && whole < fit * 0.85) ? fit : whole;
   const side = !cased ? 0 : Math.floor(Math.min(CASE * scale, (wide - w * scale) / 2, (high - h * scale) / 2.75));
   // The canvases always hold the whole tube. Without the case, the tube's box cuts its borders off.
@@ -407,13 +408,13 @@ addEventListener('resize', () => {
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   useTouch(false);
-  // Leave Enter and Space alone when a button has the focus.
-  if (['Enter', 'NumpadEnter', 'Space'].includes(e.code) && e.target instanceof HTMLButtonElement && machine.where === 'desktop') return;
-  if (machine.keyDown(e.code, e.repeat)) e.preventDefault();
+  // Leave Enter and Space alone when a button or a link has the focus.
+  if (['Enter', 'NumpadEnter', 'Space'].includes(e.code) && (e.target as Element).closest?.('a, button') && machine.where === 'desktop') return;
+  if (machine.keyDown(keyName(e.code, e.key), e.repeat)) e.preventDefault();
   showBoss();
   unlockSound();
 });
-addEventListener('keyup', (e) => machine.keyUp(e.code));
+addEventListener('keyup', (e) => machine.keyUp(keyName(e.code, e.key)));
 addEventListener('blur', () => {
   fingers.clear();
   machine.keyboard.clear();

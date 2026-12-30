@@ -160,7 +160,7 @@ export class Machine {
       return true;
     }
     if (code === 'KeyM' && (this.game || this.panelOpen)) {
-      if (!repeat) this.change('music');
+      if (!repeat) { this.change('music'); this.keyboard.down(code, this.carryOn, this.anyKey); }
       return true;
     }
     if (this.panelOpen) {
@@ -169,16 +169,17 @@ export class Machine {
       return used;
     }
     if (this.where === 'desktop') {
+      if (repeat && (code === 'Enter' || code === 'NumpadEnter')) return true; // it both opens and closes windows
       const { used, action } = this.desktop.key(code);
       if (!repeat) this.act(action);
       this.welcome();
       return used;
     }
-    // The original ignores P for a second after a pause, which makes the note's promise look broken.
-    if (code === 'KeyP' && !repeat && this.stage === 'paused') { this.comeBack(); return true; }
-    if (code === 'ArrowUp' && !this.options.upRotates) return false;
-    if (!repeat) this.keyboard.down(code, this.carryOn);
-    return stKey(code) !== undefined;
+    // The original ignores P for a second after a pause, which would break the sticky note's promise.
+    if (code === 'KeyP' && !repeat && this.note === 'paused') { this.comeBack(); return true; }
+    const unused = code === 'ArrowUp' && !this.options.upRotates;
+    if (!repeat && (!unused || this.anyKey)) this.keyboard.down(code, this.carryOn, this.anyKey);
+    return !unused && stKey(code) !== undefined;
   }
   /** Set once the game has been started, or the note that says how is put away. Each visit begins afresh. */
   started = false;
@@ -212,9 +213,11 @@ export class Machine {
     const g = this.game;
     return this.memory.settings.rotateWhileMoving && g?.mode === 'game' && !g.dead && !g.paused;
   }
+  /** Without toggle F4, any key at all cancels a held direction, as in the original. */
+  private get anyKey() { return !this.memory.settings.rotateWhileMoving; }
   keyUp(code: string) {
     if (this.boss || this.panelOpen || this.where === 'desktop') return;
-    if (code !== 'ArrowUp' || this.options.upRotates) this.keyboard.up(code, this.carryOn);
+    if (code !== 'ArrowUp' || this.options.upRotates || this.anyKey) this.keyboard.up(code, this.carryOn, this.anyKey);
   }
 
   // ---- time ------------------------------------------------------------
@@ -256,7 +259,7 @@ export class Machine {
     const best = g.highScore;
     g.frame(this.keyboard.last, turn);
     if (!g.dead) this.record = undefined;
-    else if (g.highScore > best) this.record = g.score;
+    else if (g.highScore > best && g.score > this.memory.highScore) this.record = g.score; // saving may have been turned on part way
     if (g.highScore !== this.offered) this.memory.offerScore(this.offered = g.highScore);
     if (g.mode === 'exited') {
       this.memory.offerScore(g.score); // leaving would otherwise lose it

@@ -6,7 +6,7 @@ import { inflateSync } from 'node:zlib';
 import { KEY } from '../src/core/game.ts';
 import { Clock } from '../src/shell/clock.ts';
 import { wrap } from '../src/shell/desktop.ts';
-import { Keyboard } from '../src/shell/keys.ts';
+import { Keyboard, keyName } from '../src/shell/keys.ts';
 import { Machine } from '../src/shell/machine.ts';
 import { Memory } from '../src/shell/settings.ts';
 import { BLACK, WHITE } from '../src/shell/paint.ts';
@@ -236,7 +236,7 @@ test('a shared link has a title, a description and a picture', () => {
 });
 
 test('offline: the web copy keeps every file or none, updates itself, and leaves other pages alone', async () => {
-  const scope = 'https://example.com/teserae/';
+  let scope = 'https://example.com/teserae/';
   type Kept = Map<string, Response>;
   const store = new Map<string, Kept>([['someone-else', new Map()]]);
   const caches = {
@@ -281,10 +281,47 @@ test('offline: the web copy keeps every file or none, updates itself, and leaves
   await second.wait('activate');
   server = undefined;
   assert.equal(await second.get(scope), two['index.html']);
-  assert.deepEqual([...store.keys()].map((k) => k.replace(/-[0-9a-f]{12}$/, '')), ['someone-else', 'teserae'], 'only the old version is removed');
+  assert.deepEqual([...store.keys()].map((k) => k.replace(/[0-9a-f]{12}$/, '')), ['someone-else', `teserae ${scope} `], 'only the old version is removed');
+
+  // Another copy, in a folder of its own at the same address, leaves this one's files alone.
+  const home = scope;
+  scope += 'older/';
+  server = one;
+  const other = start(String(one['sw.js']));
+  await other.wait('install');
+  await other.wait('activate');
+  server = undefined;
+  assert.equal(await other.get(scope), one['index.html']);
+  scope = home;
+  assert.equal(await second.get(scope), two['index.html'], 'still there');
+
+  // Damaged storage must not stop the page while there is a connection.
+  server = two;
+  caches.open = async () => { throw new Error('damaged'); };
+  assert.equal(await second.get(scope), two['index.html']);
 });
 
 test('only the web copy has the offline helper', () => {
   assert.doesNotMatch(buildPage() + installable(buildPage()), /serviceWorker/);
   assert.match(String(webCopy(buildPage())['index.html']), /serviceWorker\?\.register\('sw\.js'\)/);
+});
+
+test('M and P go by their letters where the keyboard has them, and everything else by position', () => {
+  for (const [code, key, name] of [
+    ['KeyM', 'm', 'KeyM'], ['KeyM', 'M', 'KeyM'],
+    ['Semicolon', 'm', 'KeyM'], ['KeyM', ',', 'Punctuation'], // French
+    ['KeyR', 'p', 'KeyP'], ['KeyP', 'l', 'KeyL'], // Dvorak
+    ['KeyP', 'з', 'KeyP'], // Russian
+    ['ArrowLeft', 'ArrowLeft', 'ArrowLeft'], ['Space', ' ', 'Space'], ['Digit1', '1', 'Digit1'],
+  ]) assert.equal(keyName(code, key), name, `${code} ${key}`);
+});
+
+test('holding Enter does not open and shut a window again and again', () => {
+  const m = machine();
+  m.desktop.selected = 'readme';
+  m.keyDown('Enter', false);
+  for (let i = 0; i < 5; i++) { assert.equal(m.keyDown('Enter', true), true); assert.equal(m.desktop.view, 'reader'); }
+  assert.match(m.desktop.describe(), /^READ_ME\.TXT: +The object of the game/, 'and a screen reader hears the text');
+  m.keyDown('Enter', false);
+  assert.equal(m.desktop.view, 'files');
 });

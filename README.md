@@ -50,7 +50,7 @@ Press F1 at any time, even in the middle of a game. Choices and the high score a
 | New game resets the speed | On | Off: a new game kept the last one's speed until level 2 |
 | One L is twice as likely | Off: every shape is equally likely | On |
 | Truly random pieces | On | Off: a fixed sequence that repeats after 2,048 pieces |
-| Rotate while moving | On | Off: rotating stopped a held direction |
+| Rotate while moving | On | Off: any other key stopped a held direction |
 | Up arrow rotates | On | Off |
 | Rotate off walls | On | Off: a piece with no room to turn stayed as it was |
 | Save the high score | On | Off |
@@ -77,7 +77,7 @@ You need Node.js 22.18 or later. There is nothing to install.
 npm start          # play at http://localhost:8092, rebuilt on every visit (tools/serve.mts says how to open it on a phone)
 npm start -- --web # play the finished web copy at http://localhost:8093, as it will be on a website
 npm run build      # write dist/teserae.html, and dist/web/ to put on a website
-npm test           # run every test, about 20 seconds
+npm test           # run every test, about 20 seconds; one of them uses Chrome or Edge, if you have it
 npm run types      # check the types; the first time, this downloads the TypeScript compiler
 npm run notes      # redraw the sticky notes, after changing their words in tools/notes.mts (Windows only)
 npm run capture    # play the original and save screenshots to captures/

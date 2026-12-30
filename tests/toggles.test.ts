@@ -1,4 +1,4 @@
-// One test for each toggle: what the original does with it off (or on), and
+// The toggles: what the original does with each one off (or on), and
 // what changes. The comparison tests cover the original settings in full.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -16,6 +16,7 @@ import { rgba } from '../src/video/picture.ts';
 import { Tune } from '../src/sound/tune.ts';
 import { Speaker } from '../src/shell/speaker.ts';
 import { loadAssets } from '../tools/assets.mts';
+import { Oracle, released } from '../tools/oracle/teserae.ts';
 
 const README = readFileSync(new URL('../original/Read_me.txt', import.meta.url), 'latin1');
 const assets = loadAssets();
@@ -613,4 +614,60 @@ test('looking away pauses a game in play, and any pause ends the moment the play
   assert.equal(m.stage, 'play', 'however soon, and however quick the tap');
   run(m, 5);
   assert.equal(m.stage, 'play');
+});
+
+test('with the 1992 settings, any key at all cancels a held direction, exactly as in the original', () => {
+  // What the ST's keyboard sends for each key. The game has no use for the last two.
+  const sent = { ArrowLeft: KEY.left, ArrowRight: KEY.right, ArrowDown: KEY.down, Space: KEY.space, ArrowUp: 0x48, KeyQ: 0x10 };
+  const codes = Object.keys(sent) as (keyof typeof sent)[];
+  const oracle = new Oracle({ seed: 1 }), m = playing(as1992());
+  oracle.run(2);
+  oracle.startGame();
+  const state = () => [m.game!.x, m.game!.y, m.game!.counter], original = () => [oracle.get('xpos'), oracle.get('ypos'), oracle.get('counter')];
+  for (let i = 0; i < 200 && String(state()) !== String(original()); i++) oracle.frame(released(KEY.space));
+  assert.deepEqual(state(), original(), 'in step to begin with');
+  let n = 7, byte = released(KEY.space);
+  for (let i = 0; i < 400 && !m.game!.dead; i++) {
+    n = (n * 1103515245 + 12345) & 0x7fffffff;
+    const code = codes[(n >> 8) % codes.length], up = (n >> 16) % 3 === 0;
+    if (up) { m.keyUp(code); byte = released(sent[code]); } else { m.keyDown(code, false); byte = sent[code]; }
+    for (let f = 0; f <= (n >> 20) % 6; f++) { m.frame(); oracle.frame(byte); assert.deepEqual(state(), original(), `${code}, step ${i}`); }
+  }
+  // A modern player's held direction carries on.
+  const modern = playing();
+  const { x } = modern.game!;
+  modern.keyDown('ArrowLeft', false);
+  press(modern, 'KeyQ');
+  run(modern, 20);
+  assert.ok(modern.game!.x < x - 2);
+});
+
+test('with the 1992 settings, P is ignored for a second after a pause, as in the original', () => {
+  for (const settings of [as1992(), undefined]) {
+    const m = playing(settings);
+    press(m, 'KeyP');
+    press(m, 'KeyP');
+    assert.equal(m.stage, settings ? 'paused' : 'play');
+    run(m, 60);
+    if (settings) press(m, 'KeyP');
+    assert.equal(m.stage, 'play');
+  }
+});
+
+test('two open tabs keep each other\'s settings, and a score must beat the saved one to be a record', () => {
+  const store = new Store(), a = new Memory(store), b = new Memory(store);
+  a.toggle('music');
+  b.toggle('crt');
+  const { music, crt } = new Memory(store).settings;
+  assert.deepEqual([music, crt], [false, false]);
+
+  const scores = new Store();
+  scores.setItem('teserae.highscore', '5000');
+  const m = playing({ saveHighScore: false }, scores);
+  m.memory.toggle('saveHighScore');
+  m.game!.score = 50;
+  while (!m.game!.dead) m.frame();
+  run(m, 2);
+  assert.equal(m.note, undefined);
+  assert.equal(m.memory.highScore, 5000);
 });
