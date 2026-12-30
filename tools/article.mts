@@ -5,6 +5,8 @@
 //                                          and &&& between one piece and the next
 //   {{file teserae.prg type}}              a file from original/, as a data: address
 import { readFileSync } from 'node:fs';
+import { PLAIN } from '../src/article/plain.ts';
+import type { Plain } from '../src/article/plain.ts';
 
 const root = new URL('../', import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), 'utf8').replace(/\r/g, '');
@@ -68,10 +70,52 @@ function figure(title: string, text: string, comment: RegExp): string {
   return `<figure><figcaption>${title}</figcaption><pre tabindex="0"><code>${escape(text).replace(comment, '<i>$&</i>')}</code></pre></figure>`;
 }
 
+/** Marks each line with the step that explains it. Every line of code must have one, so none is forgotten when a listing changes. */
+function mark(listing: string, wanted: (string | undefined)[]): string {
+  const lines = listing.split('\n'), words = lines.map((l) => l.replace(/<[^>]+>/g, '').trim());
+  const stepOf = new Map<number, number>();
+  wanted.forEach((where, step) => {
+    if (!where) return;
+    const [, from, to, start] = where.match(/^(\d+)-(\d+) (.+)$/)!;
+    if (!words[Number(from)]?.startsWith(start)) throw new Error(`article: line ${from} is "${words[Number(from)]}", not "${start}"`);
+    for (let n = Number(from); n <= Number(to); n++) {
+      if (stepOf.has(n) || n >= lines.length) throw new Error(`article: line ${n} is explained twice, or does not exist: ${where}`);
+      stepOf.set(n, step);
+    }
+  });
+  return lines.map((l, n) => {
+    const step = stepOf.get(n);
+    if (step === undefined && words[n] && !/^(\.\.\.|\}|\/\/.*|\/\*\*.*\*\/)$/.test(words[n])) throw new Error(`article: nothing explains "${words[n]}"`);
+    return `<span class="line"${step === undefined ? '' : ` data-step="${step}"`}>${l}\n</span>`;
+  }).join('');
+}
+/** Under a pair of listings: what they do, in plain English, and a tour of the lines. See src/shell/explain.ts. */
+function explained(pair: string, { about, steps }: Plain): string {
+  let side = -1;
+  const marked = pair.replace(/<code>([\s\S]*?)<\/code>/g, (_, listing: string) => {
+    side++;
+    return `<code>${mark(listing, steps.map((s) => (side ? s.ts : s.asm)))}</code>`;
+  });
+  return `<div class="explained">
+${marked}
+<details class="plain"><summary>In plain English</summary><p>${about}</p></details>
+<div class="guide">
+<button type="button" class="start">Explain it line by line</button>
+<div class="tour" hidden>
+<div aria-live="polite">${steps.map((s, i) => `<p class="step" hidden><b>${i + 1} of ${steps.length}</b> ${s.text}</p>`).join('')}</div>
+<button type="button" class="before">Back</button> <button type="button" class="after">Next</button> <button type="button" class="done">Close</button>
+</div>
+</div>
+</div>`;
+}
+
 export function buildArticle(): string {
   let page = read('src/article/article.html')
     .replace(/\{\{asm ([^}]+)\}\}/g, (_, ranges: string) => figure('68000, 1992', asm(ranges), /;.*$/gm))
     .replace(/\{\{ts (.+?) ?\}\}(?=<\/div>)/g, (_, spec: string) => figure('TypeScript', ts(spec), /\/\*\*[\s\S]*?\*\/|\/\/.*$/gm));
+  let pairs = 0;
+  page = page.replace(/<div class="pair">[\s\S]*?<\/div>/g, (pair) => explained(pair, PLAIN[pairs++]));
+  if (pairs !== PLAIN.length) throw new Error('article: src/article/plain.ts does not match the listings');
   page = page.replace(/\{\{file (\S+) (\S+)\}\}/g, (_, name: string, type: string) => `data:${type};base64,${readFileSync(new URL(`original/${name}`, root)).toString('base64')}`);
   if (page.includes('{{')) throw new Error('article: a listing was not filled in');
   return page;

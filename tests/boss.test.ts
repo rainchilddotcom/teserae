@@ -93,6 +93,12 @@ test('the article: listings filled in, tags balanced, links that lead somewhere'
   for (const tag of ['figure', 'pre', 'code', 'div', 'i', 'p', 'h2', 'main', 'table']) {
     assert.equal(page.match(new RegExp(`<${tag}[ >]`, 'g'))!.length, page.match(new RegExp(`</${tag}>`, 'g'))!.length, tag);
   }
+  // Every step of a tour has lines to point at, and every line a step.
+  for (const [, box] of page.matchAll(/<div class="explained">([\s\S]*?)<button type="button" class="done">/g)) {
+    const steps = box.match(/<p class="step"/g)!.length, used = new Set([...box.matchAll(/data-step="(\d+)"/g)].map((m) => Number(m[1])));
+    assert.deepEqual([...used].sort((a, b) => a - b), [...Array(steps).keys()]);
+  }
+  assert.equal(page.match(/<details class="plain">/g)!.length, 6);
   for (const [, id] of page.matchAll(/href="#(\w+)"/g)) assert.ok(page.includes(`id="${id}"`), id);
 });
 

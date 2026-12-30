@@ -11,7 +11,7 @@ const ROWS_AT = BOX.y + 15, ROW = 10;
 const KEYS_AT = ROWS_AT + CHOICES.length * ROW + 4;
 const KEYS: [string, string][] = [
   ['Arrows', 'Move, or drop faster'], ['Space', 'Rotate, or start a game'], ['P or M', 'Pause, or switch music'],
-  ['Backspace', 'Leave the game'], ['Escape', 'Boss key'], ['F1', 'Open or close this panel'],
+  ['Backspace', 'Leave the game'], ['Escape', 'Boss key'],
 ];
 
 export type PanelAction = keyof Settings | 'close' | undefined;
@@ -42,7 +42,7 @@ export class Panel {
   }
 
   draw(p: Paint, s: Settings) {
-    p.window(BOX, 'Control Panel');
+    p.window(BOX, 'Control Panel (F1)');
     CHOICES.forEach((c, i) => {
       const y = ROWS_AT + i * ROW, on = i === this.selected;
       if (on) p.rect(BOX.x + 4, y, BOX.w - 8, ROW, BLACK);

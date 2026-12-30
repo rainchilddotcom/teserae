@@ -2,8 +2,10 @@ import type { Assets } from '../core/assets.ts';
 import { HEIGHT, WIDTH } from '../video/picture.ts';
 import { GLOW_HEIGHT, GLOW_WIDTH, SIDE, TOP, TUBE_HEIGHT, TUBE_WIDTH, brighten, glowOf, surround, tubePattern } from '../video/monitor.ts';
 import { Clock } from './clock.ts';
+import { explain } from './explain.ts';
 import { Fingers } from './fingers.ts';
 import { LIGHTS, SLIM_T, marble } from './logos.ts';
+import { DESK_HEIGHT } from './desktop.ts';
 import { Machine } from './machine.ts';
 import { Memory } from './settings.ts';
 import { Speaker } from './speaker.ts';
@@ -132,6 +134,10 @@ function resize() {
   canvas.style.imageRendering = scale === whole || (padded && !crt) ? '' : 'auto';
   monitor.className = crt ? 'crt' : '';
   monitor.style.setProperty('--side', `${side / ratio}px`);
+  // Where the ST's picture starts within the monitor, and the size of its pixels, for the note.
+  monitor.style.setProperty('--px', `${scale / ratio}px`);
+  monitor.style.setProperty('--x', `${(side + (cased ? SIDE * scale : 0)) / ratio}px`);
+  monitor.style.setProperty('--y', `${(side + (cased ? TOP * scale : 0)) / ratio}px`);
   mask.hidden = glow.hidden = !crt;
   if (crt) paintMask(across, down, scale);
   // Centring can leave it part way between two screen pixels. Move it with left and top, not
@@ -171,6 +177,7 @@ const svg = (body: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xml
 const GAME_ICON = svg(`<g shape-rendering="crispEdges"><path d="M0 0h16v16H0z"/><path fill="#fff" d="${SLIM_T.map(([x, y, w, h]) => `M${x} ${y}h${w}v${h}h-${w}z`).join('')}"/></g>`);
 const BLOG_ICON = svg('<path fill="#57606a" d="M2 1h12v14H2z"/><path stroke="#fff" d="M4 4.5h8M4 7.5h8M4 10.5h5"/>');
 
+const STORY = 'story';
 /** Make the page match the machine. Everything is already loaded, so it is instant. */
 function showBoss() {
   const on = machine.boss;
@@ -184,7 +191,11 @@ function showBoss() {
   if (on) article.focus({ preventScroll: true });
   else resize();
   immerse();
+  // On a phone, Back should close the story, not leave the page.
+  if (on && touch && history.state !== STORY) history.pushState(STORY, '');
+  else if (!on && history.state === STORY) history.back();
 }
+addEventListener('popstate', () => { if (machine.boss) { machine.toggleBoss(); showBoss(); } });
 article.addEventListener('click', (e) => {
   const link = (e.target as Element).closest('a');
   if (!link) return;
@@ -192,6 +203,25 @@ article.addEventListener('click', (e) => {
   e.preventDefault(); // keep the links out of the address bar and history
   if (link.className === 'back') { machine.toggleBoss(); showBoss(); unlockSound(); } else article.querySelector(link.hash)?.scrollIntoView();
 });
+
+explain(article);
+
+// ---- sticky notes ----
+/** How to start, how to carry on when the game is paused, and news of a high score. */
+const note = $('note'), pausedNote = $('paused'), recordNote = $('record');
+note.addEventListener('click', () => { machine.started = true; });
+pausedNote.addEventListener('click', () => { machine.comeBack(); pausedNote.blur(); unlockSound(); });
+
+recordNote.addEventListener('click', () => { machine.record = undefined; recordNote.blur(); });
+/** Write the score by hand: there is no font, only a drawing of each digit. */
+function writeRecord(score: number) {
+  const digits = [...String(score)], width = (d: string) => Number($(`digit${d}`).dataset.width);
+  let x = 0;
+  const row = digits.map((d) => { const use = `<use href="#digit${d}" x="${x}"/>`; x += width(d); return use; });
+  $('figures').innerHTML = row.join('');
+  $('figures').setAttribute('transform', `translate(${710 - x * 0.7} 732) scale(1.4)`);
+  $('record-score').textContent = String(score);
+}
 
 const say = $('say');
 let shown = '';
@@ -204,6 +234,13 @@ function tick(now: number) {
   else if (n) show();
   if (machine.light !== light) headed.putImageData(headings.get(light = machine.light)!, 0, 0);
   if (padded) labelPad();
+  for (const [paper, name] of [[note, 'start'], [pausedNote, 'paused'], [recordNote, 'record']] as const) {
+    const hidden = machine.note !== name;
+    if (paper.hidden === hidden) continue;
+    if (name === 'record' && !hidden) writeRecord(machine.record!);
+    paper.hidden = hidden;
+  }
+  if (outside && !['desktop', 'panel'].includes(machine.stage)) setOutside(false);
   speaker.mute(!machine.memory.settings.music);
   const words = machine.panelOpen ? machine.panel.describe(machine.memory.settings) : machine.where === 'desktop' ? machine.desktop.describe() : '';
   if (say.textContent !== words) say.textContent = words;
@@ -225,6 +262,8 @@ const unlockSound = () => {
 
 /** Set while we hold the full screen, and once someone has left it by hand. */
 let immersed = false, declined = false;
+/** When the full screen ended, and when the page was last hidden or shown again. */
+let ended = -Infinity, switched = -Infinity;
 /**
  * On a phone, play in full screen and sideways: it hides the address bar, and
  * thumbs reach better. Going in needs a tap, so this is called from clicks too.
@@ -248,16 +287,31 @@ function immerse() {
 document.addEventListener('fullscreenchange', () => {
   if (document.fullscreenElement || !immersed) return;
   immersed = false;
-  declined = true; // until the next time the game is started
+  ended = performance.now();
+  // By hand, so leave it until the next time the game is started. But phones also
+  // end it when you go to another app, just before or after saying that you left.
+  declined = !document.hidden && ended - switched > 1500;
 });
+/** The page was hidden, or is back. The next tap after coming back goes to full screen again. */
+function switchedPage() {
+  switched = performance.now();
+  if (switched - ended < 1500) declined = false;
+  // Some browsers bring back their address bar but still call it full screen. End it properly, so it can be asked for again.
+  if (!document.hidden && immersed) {
+    immersed = false;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
+}
 
 // ---- the touch pad ----
 const pad = $('pad'), turn = $('turn'), padKeys = [...pad.querySelectorAll<HTMLButtonElement>('[data-key]')];
 const extra = (code: string) => pad.querySelector<HTMLButtonElement>(`[data-tap=${code}]`)!;
 /** In the Control Panel, left and right go up and down the list. */
 const IN_PANEL: Record<string, string> = { ArrowLeft: 'ArrowUp', ArrowRight: 'ArrowDown' };
+/** The phone has the last word: its silent mode and vibration settings apply. iPhones and Firefox do not allow it at all. */
+const buzz = () => { navigator.vibrate?.(1); };
 const fingers = new Fingers({
-  down: (code) => { machine.keyDown(machine.panelOpen ? IN_PANEL[code] ?? code : code, false); },
+  down: (code) => { buzz(); machine.keyDown(machine.panelOpen ? IN_PANEL[code] ?? code : code, false); },
   up: (code) => machine.keyUp(code),
   now: () => performance.now(),
   later: (what, ms) => { setTimeout(what, ms); },
@@ -267,7 +321,8 @@ const TURN = { desktop: '', panel: 'Change', title: 'Start', play: 'Turn', pause
 function labelPad() {
   const { stage } = machine;
   for (const b of padKeys) b.classList.toggle('held', fingers.isDown(b.dataset.key!));
-  const leave = extra('Backspace');
+  const leave = extra('Backspace'), music = String(machine.memory.settings.music);
+  if (extra('KeyM').ariaPressed !== music) extra('KeyM').ariaPressed = music;
   if (pad.dataset.stage === stage && leave.hidden !== machine.mayLeave) return;
   pad.dataset.stage = stage;
   turn.querySelector('span')!.textContent = TURN[stage];
@@ -298,12 +353,34 @@ pad.addEventListener('click', (e) => {
   const b = (e.target as Element).closest('button');
   if (!b) return;
   if (b.dataset.key) { if (e.detail === 0) tap(b.dataset.key); } // from a screen reader or a keyboard
-  else if (b.dataset.tap === 'F1' || b.dataset.tap === 'Escape') machine.keyDown(b.dataset.tap, false);
+  else if (['F1', 'Escape', 'KeyM'].includes(b.dataset.tap!)) { buzz(); machine.keyDown(b.dataset.tap!, false); }
   else tap(b.dataset.tap!);
   showBoss();
   unlockSound();
 });
 for (const type of ['contextmenu', 'dblclick']) pad.addEventListener(type, (e) => e.preventDefault());
+// Chrome gives a bump of its own on a long press, even when its menu is stopped. So
+// take each touch before it can become one. That stops clicks too, so make them here.
+const pressed = new Map<number, HTMLButtonElement>();
+pad.addEventListener('touchstart', (e) => {
+  for (const t of e.changedTouches) {
+    const b = (t.target as Element).closest('button');
+    if (!b) continue;
+    if (e.cancelable) e.preventDefault();
+    pressed.set(t.identifier, b);
+    if (b.dataset.tap) b.classList.add('pressed');
+  }
+}, { passive: false });
+for (const type of ['touchend', 'touchcancel'] as const) pad.addEventListener(type, (e) => {
+  for (const t of e.changedTouches) {
+    const b = pressed.get(t.identifier);
+    pressed.delete(t.identifier);
+    b?.classList.remove('pressed');
+    if (!b || type === 'touchcancel') continue;
+    if (b.dataset.key) { showBoss(); unlockSound(); } // the key itself went down with the finger
+    else if (b.contains(document.elementFromPoint(t.clientX, t.clientY))) b.click();
+  }
+});
 /** The first touch brings the pad out, and a real keyboard puts it away. */
 function useTouch(on: boolean) { if (touch !== on) { touch = on; document.body.classList.toggle('touch', on); } }
 addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') useTouch(true); }, true);
@@ -336,9 +413,26 @@ addEventListener('keydown', (e) => {
   unlockSound();
 });
 addEventListener('keyup', (e) => machine.keyUp(e.code));
-addEventListener('blur', () => { fingers.clear(); machine.keyboard.clear(); });
-document.addEventListener('visibilitychange', () => { clock.reset(); speaker.hold(document.hidden || machine.boss); });
-canvas.addEventListener('pointermove', (e) => machine.desktop.move(...position(e)));
+addEventListener('blur', () => {
+  fingers.clear();
+  machine.keyboard.clear();
+  if (!touch) machine.lookAway(); // phones say this for less, such as a glance at the notifications
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) machine.lookAway();
+  switchedPage();
+  clock.reset(); speaker.hold(document.hidden || machine.boss);
+});
+/** Whether the mouse is in the border, where the ST's own pointer cannot follow. */
+let outside = false;
+function setOutside(on: boolean) { outside = on; canvas.classList.toggle('outside', on); }
+canvas.addEventListener('pointermove', (e) => {
+  const [x, y] = position(e), { desktop } = machine;
+  desktop.move(x, y);
+  const pointing = machine.stage === 'desktop' || machine.stage === 'panel', dragging = (e.buttons & 1) === 1;
+  setOutside(pointing && !dragging && (x < 0 || y < 0 || x >= WIDTH || y >= DESK_HEIGHT));
+  if (outside) desktop.pointer.seen = false;
+});
 canvas.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
   canvas.setPointerCapture(e.pointerId); // so a drag can stray off the picture
@@ -348,7 +442,10 @@ for (const type of ['pointerup', 'pointercancel'] as const) canvas.addEventListe
 canvas.addEventListener('pointerleave', () => { machine.desktop.pointer.seen = false; });
 canvas.addEventListener('click', (e) => {
   if (touch && (machine.stage === 'title' || machine.stage === 'over')) tap('Space'); // where else would you tap?
-  machine.desktop.move(...position(e)); machine.click(...position(e)); showBoss(); unlockSound(); openLink();
+  const [x, y] = position(e);
+  machine.desktop.move(x, y);
+  if (outside) machine.desktop.pointer.seen = false;
+  machine.click(x, y); showBoss(); unlockSound(); openLink();
 });
 canvas.addEventListener('wheel', (e) => { machine.desktop.scrollBy(Math.sign(e.deltaY) * 3); }, { passive: true });
 heading.addEventListener('pointerenter', () => machine.shine());

@@ -113,6 +113,7 @@ export class Machine {
   }
   private change(id: keyof Memory['settings']) {
     this.memory.toggle(id);
+    if (id === 'stickyNotes') this.started = false; // so that switching it on shows something
     this.applySettings();
   }
 
@@ -138,6 +139,7 @@ export class Machine {
     }
     if (action !== 'boot' || this.panelOpen || this.where !== 'desktop') return;
     this.booting = BEE_FRAMES + BOOT_BLACK;
+    this.started = true;
     this.desktop.busy = true;
   }
   press(x: number, y: number) { if (this.where === 'desktop' && !this.panelOpen) this.desktop.press(x, y); }
@@ -172,10 +174,30 @@ export class Machine {
       this.welcome();
       return used;
     }
+    // The original ignores P for a second after a pause, which makes the note's promise look broken.
+    if (code === 'KeyP' && !repeat && this.stage === 'paused') { this.comeBack(); return true; }
     if (code === 'ArrowUp' && !this.options.upRotates) return false;
     if (!repeat) this.keyboard.down(code, this.carryOn);
     return stKey(code) !== undefined;
   }
+  /** Set once the game has been started, or the note that says how is put away. Each visit begins afresh. */
+  started = false;
+  /** The score of a game that has just ended, if it beat them all. */
+  record: number | undefined;
+  /** Which sticky note to show, if any. */
+  get note(): 'start' | 'paused' | 'record' | undefined {
+    if (!this.memory.settings.stickyNotes) return undefined;
+    if (this.stage === 'paused') return 'paused';
+    if (this.stage === 'over') return this.record === undefined ? undefined : 'record';
+    return this.stage === 'desktop' && this.desktop.view === 'files' && !this.started ? 'start' : undefined;
+  }
+  /** Pause a game in play, because the player has gone to another window. It is the game's own pause. */
+  lookAway() {
+    if (this.boss || this.stage !== 'play' || this.where !== 'game') return;
+    this.game!.paused = true;
+    this.keyboard.clear();
+  }
+  comeBack() { if (this.stage === 'paused') this.game!.paused = false; }
   /** What the touch pad's buttons should offer. */
   get stage(): 'desktop' | 'panel' | 'title' | 'play' | 'paused' | 'over' {
     if (this.panelOpen) return 'panel';
@@ -231,7 +253,10 @@ export class Machine {
     if (mode === 'title' && this.keyboard.last === KEY.help && this.memory.settings.helpOnTitle) { this.exit(); return; }
     const turn = this.keyboard.turns > 0;
     if (turn) this.keyboard.turns--;
+    const best = g.highScore;
     g.frame(this.keyboard.last, turn);
+    if (!g.dead) this.record = undefined;
+    else if (g.highScore > best) this.record = g.score;
     if (g.highScore !== this.offered) this.memory.offerScore(this.offered = g.highScore);
     if (g.mode === 'exited') {
       this.memory.offerScore(g.score); // leaving would otherwise lose it

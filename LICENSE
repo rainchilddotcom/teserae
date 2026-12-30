@@ -33,6 +33,11 @@ That includes:
   Quotations from the game's code, text, data and pictures anywhere else,
   including the documentation.
 
+The handwriting on the sticky notes is drawn from Shantell Sans, Copyright 2022
+The Shantell Sans Project Authors. The font, src/notes/ShantellSans-Medium.ttf,
+and the drawings of its letters and digits stay under its own licence, the SIL
+Open Font License 1.1: see src/notes/OFL.txt.
+
 The game's name, design and appearance are also not ours to license. The code in
 src/core/ was written by studying the original and reproduces its behaviour
 closely. The licence covers our contribution to it, not any rights the original

@@ -8,6 +8,7 @@
     "build": "node --disable-warning=ExperimentalWarning tools/build.mts",
     "build:unlisted": "node --disable-warning=ExperimentalWarning tools/build.mts unlisted",
     "test": "node --disable-warning=ExperimentalWarning --test \"tests/*.test.ts\"",
+    "notes": "node --disable-warning=ExperimentalWarning tools/notes.mts",
     "capture": "node tools/oracle/capture.ts"
   }
 }

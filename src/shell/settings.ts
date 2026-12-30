@@ -13,6 +13,7 @@ export interface Settings {
   saveHighScore: boolean;
   helpOnTitle: boolean;
   crt: boolean;
+  stickyNotes: boolean;
 }
 
 /** In the order the Control Panel lists them: play, then sound and picture. */
@@ -29,6 +30,7 @@ export const CHOICES: { id: keyof Settings; label: string; normally: boolean; in
   { id: 'creditMusic', label: 'Credit the music on the title', normally: true, in1992: false },
   { id: 'slowScroll', label: 'Slower scroll text', normally: true, in1992: false },
   { id: 'crt', label: 'CRT monitor', normally: true, in1992: true },
+  { id: 'stickyNotes', label: 'Sticky notes', normally: true, in1992: false },
 ];
 const pick = (from: 'normally' | 'in1992') => Object.fromEntries(CHOICES.map((c) => [c.id, c[from]])) as unknown as Settings;
 export const defaults = (): Settings => pick('normally');

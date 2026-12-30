@@ -38,13 +38,14 @@ A browser version of Teserae (Atari ST, 1992) that plays, looks and sounds like 
 | **F10** | Slower scroll text | **On** (chosen after comparing) | Off: 8 pixels a frame (400 a second), 12.5 letters a second | On: 4 pixels a frame, half the speed. One pass of the text takes about 18 minutes instead of 9. It can be switched in mid-game |
 | **F11** | Rotate off walls | **On** | Off: a piece with no room to turn does not turn | On: it is nudged sideways until it fits (1.1.1) |
 | **F12** | Credit the music on the title screen | **On** | Off: the title credits the code and graphics, not the music | On: types `MUSIC BY : MAD MAX` / `ATOMIX (CYBERMIND)` after them. The original text is not edited: the message is typed between bytes 270 and 271 of `introtex`. Lines are at most 19 characters, because column 19 never scrolls (8.3) |
+| **F13** | Sticky notes | **On** | Off: nothing says how to start, that the game is paused, or that the high score was beaten | On: handwritten notes on the monitor say so (8.9) |
 
 The keys are listed on the same panel, which the F1 *key* (not toggle F1 above) opens anywhere.
 
 More may be added. Rules:
 
 - `core` takes these as plain options and never reads storage itself.
-- F8 and F9 belong to the shell and do not touch `core`. F8 must only ever change how the finished picture is shown. Draw our own bezel, with no Atari logo or name.
+- F8, F9 and F13 belong to the shell and do not touch `core`. F8 must only ever change how the finished picture is shown. Draw our own bezel, with no Atari logo or name.
 - F8's side borders: the original opens only the **lower** border (it switches the sync register once a frame, never on each line), so the scroll text, wallpaper and logo stop at 320 pixels. But an ST fills its borders with **colour 0**, so the blue bar behind the scroller (10.3) carries on to both edges of the monitor. Everywhere else colour 0 is black. Below the last opened line, the border is colour 0 too.
 - With F1, F4, F7, F10, F11 and F12 off, F2 on and F3 off, `core` must match the original exactly. The tests in section 11 always use those settings, whatever the player defaults are.
 
@@ -516,13 +517,26 @@ Storage: `teserae.settings` (JSON) and `teserae.highscore`. Missing, damaged or 
 ### 8.8 The touch pad (new) **[choice]**
 
 - It appears on devices whose main pointer is a finger, or at the first touch, and goes away when a real key is pressed. It shows during the title and play, and in the Control Panel. The desktop is used by tapping.
-- **Buttons:** left, right, down and a large Turn. Smaller ones: Pause, Settings and Boss. Leave ends the game at once, so it shows only on the title, when paused, and at game over. Tapping the picture also starts a game from the title and continues after game over.
+- **Buttons:** left, right, down and a large Turn. Smaller ones: Pause, Settings, Boss and music on or off. Leave ends the game at once, so it shows only on the title, when paused, and at game over. Tapping the picture also starts a game from the title and continues after game over.
 - **Layout:** under the picture, or on both sides of it, whichever leaves the picture larger. There the monitor's case and the unused borders are left out, so the 320 × 240 picture fills the space.
-- **Sideways and full screen:** upright was tried on a real phone and felt bad, while sideways felt very good. So on phones, starting the game goes to full screen, which hides the address bar, and locks the screen sideways. Leaving the game undoes both, and so does the boss page, which should look like any other page. If the player leaves full screen by hand, do not insist until the next start. iPhones allow neither, so an upright phone shows a line suggesting to turn it.
+- **Sideways and full screen:** upright was tried on a real phone and felt bad, while sideways felt very good. So on phones, starting the game goes to full screen, which hides the address bar, and locks the screen sideways. Leaving the game undoes both, and so does the boss page, which should look like any other page. If the player leaves full screen by hand, do not insist until the next start. Phones also end the full screen when you visit another app; that is not by hand, so the next tap after coming back asks for it again. iPhones allow neither, so an upright phone shows a line suggesting to turn it.
 - **On the home screen:** the web copy can be added to a phone's home screen, and then opens like an app, without an address bar. Never prompt for it: the introduction has a small link, on touch screens only, for those who want it. Android browsers offer this only over https and after some use of the page, so the link appears when the browser makes its offer. iPhones make no offer, so there the link explains the Share menu. It has no offline support. The single-file version cannot be installed, so it shows no link.
+- **Looks:** the arrows are beige keys like the ST's, Turn is a red joystick button, and the small ones are grey and slanted like the ST's function keys.
+- **A tiny buzz** (1 ms, the shortest a page can ask for; 20 was far too strong on a real phone) answers each press in Chrome on Android. Firefox and iPhones do not let pages vibrate. A page cannot read the phone's haptics preference, but silent mode, Do Not Disturb and the vibration settings can stop it, so it has no setting here. The buttons take each touch before Chrome can call it a long press, because Chrome adds a bump of its own to those.
+- **The phone's Back button** closes the boss page instead of leaving the site.
 - **Shared links:** the web copy has a title, a description and a 1200 × 630 picture of the title screen, drawn by the game during the build, for chat programs to show. They need its full address, and cannot see it while the page has a password.
 - **In the Control Panel,** whose lines are too thin for fingers, left and right become up and down, and Turn becomes Change.
 - **It sends ordinary key presses,** so both settings and the original's quirks apply as on a keyboard. A thumb can slide between the arrows. The game only hears the last key to change, so the old key must be released before the new one is pressed. A tap lasts at least 50 ms, or the game, which looks 50 times a second, could miss it.
+
+### 8.9 Help for newcomers (new) **[choice]**
+
+- **Starting:** a handwritten sticky note on top of the monitor points at `TESERAE.PRG` and says to click or tap it. Its shadow shows that it is not part of the ST's screen. The words are drawings (`src/notes/`), so they look the same on every device. It is there each time the page is opened, until the game is started or the note is chosen. It is not shown while a window, a menu or the Control Panel is open.
+- **A new high score:** a third note, at game over, gives the score if it beat the high score. It stays until the next game, or until it is chosen. Its digits are ten small drawings that the page lines up, so it needs no font.
+- **Lettering:** drawn from Shantell Sans (SIL Open Font License, `src/notes/OFL.txt`). The font is kept beside the drawings, and `npm run notes` draws them from it. Neither is part of the page.
+- **Switching them off:** toggle F13 covers all three notes. Everything they describe still works without them.
+- **Pausing:** whenever the game is paused, another sticky note says how to carry on. Choosing the note, or pressing P, carries on at once. (The original ignores P for a second after each press. The game's core still does, but the shell answers first.) Switching to another window or tab during play also pauses the game, and it never carries on by itself. On phones, only leaving the page counts.
+- **The pointer:** the ST's own cannot leave its screen, so over the monitor's borders the visitor's usual one appears instead.
+- **The article's listings:** each pair has a summary in plain English, closed at first, and a tour that explains the lines. Choosing a line, in either listing, shows its explanation and lights up the lines that match it in both. The build fails if any line of code has no explanation, so they cannot fall behind the code.
 
 ---
 

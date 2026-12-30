@@ -39,7 +39,7 @@ Run `npm run build`, then open `dist/teserae.html`. It is a single file and work
 
 On a phone or tablet, tap `TESERAE.PRG` to boot. Buttons for moving, turning, pausing and the rest appear under the picture, or on both sides of it if you turn the phone sideways, which is much easier to play. Android phones go full screen and sideways by themselves. iPhones don't allow that, so turn the phone yourself. The web copy can also be added to the home screen, and then opens like an app.
 
-The page has a short introduction beside or above the monitor, with a button to read the story behind the game. That is the same article the boss key shows. It covers the authors, how the program works and why it is being kept, and offers the original files.
+The page has a short introduction beside or above the monitor, with a button to read the story behind the game. That is the same article the boss key shows. It covers the authors, how the program works and why it is being kept, and offers the original files. Its code comes with explanations in plain English, for people who don't write any.
 
 ### Settings
 
@@ -59,6 +59,7 @@ Press F1 at any time, even in the middle of a game. Choices and the high score a
 | Credit the music on the title | On | Off: nobody mentioned Mad Max |
 | Slower scroll text | On | Off: twice as fast |
 | CRT monitor | On | On: everyone had one |
+| Sticky notes | On | Off: nobody told you how to start, how to carry on from a pause, or that you'd beaten the high score |
 
 **Options → Reset to 1992** on the desktop sets that whole column at once, and then it plays exactly like the original. **Reset to modern** goes back.
 
@@ -77,6 +78,7 @@ npm start          # play at http://localhost:8092, rebuilt on every visit (tool
 npm run build      # write dist/teserae.html
 npm run build:unlisted  # write dist/unlisted/teserae/ to upload, behind a password from .env.unlisted
 npm test           # run every test, about 20 seconds
+npm run notes      # redraw the sticky notes, after changing their words in tools/notes.mts (Windows only)
 npm run capture    # play the original and save screenshots to captures/
 ```
 

@@ -49,6 +49,9 @@ export function bundle(entry: URL): string {
 /** The tune never changes, and dumping it takes a second, so do it once. */
 let tune: { gzip: string; loopTo: number } | undefined;
 
+/** A sticky note's handwriting, without the comment about it. */
+const words = (name: string) => readFileSync(new URL(`src/notes/${name}.svg`, root), 'utf8').replace(/<!--[\s\S]*?-->\s*/, '');
+
 export function buildPage(): string {
   const kind = (a: object) => (a instanceof Uint8Array ? 'u8' : a instanceof Uint16Array ? 'u16' : 'i16');
   const assets = Object.fromEntries(Object.entries(loadAssets()).map(([name, a]) =>
@@ -57,7 +60,7 @@ export function buildPage(): string {
   tune ??= { gzip: gzipSync(dumpTune(), { level: 9 }).toString('base64'), loopTo: TUNE_START };
   const inScript = (s: string) => s.replace(/<\/(script)/gi, '<\\/$1');
   const data = inScript(JSON.stringify({ readme, assets, tune })), code = inScript(bundle(new URL('src/shell/main.ts', root)));
-  return readFileSync(new URL('src/index.html', root), 'utf8').replace('%STYLE%', articleStyle).replace('%ARTICLE%', buildArticle)
+  return readFileSync(new URL('src/index.html', root), 'utf8').replace('%STYLE%', articleStyle).replace('%NOTE_START%', () => words('start')).replace('%NOTE_PAUSED%', () => words('paused')).replace('%NOTE_RECORD%', () => words('record')).replace('%ARTICLE%', buildArticle)
     .replace('%DATA%', () => data).replace('%CODE%', () => code);
 }
 

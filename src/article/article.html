@@ -41,6 +41,7 @@
 <p>You can see <a href="https://www.stformat.com/stf38/index.html" target="_blank" rel="noopener">the issue at stformat.com</a>, or read the pages in <a href="https://www.atarimania.com/mags/pdf/atari-st-format-issue-038.pdf" target="_blank" rel="noopener">the full scan at Atarimania</a> (PDF, 221 MB). Atarimania also has <a href="https://www.atarimania.com/games/atari-st-games-teserae-31175" target="_blank" rel="noopener">a page about the game</a>.</p>
 
 <h2 id="speed">The speed that would not reset</h2>
+<p>From here on there is some code. You do not need to know any: under each piece is an explanation in plain English, and you can choose any line to see what it does.</p>
 <p>A counter decides when things move. Each frame adds one to it and masks off the high bits, and when the result is zero, a row goes by. A smaller mask means a faster game. The obvious design keeps that mask in a variable. The authors kept it inside the instruction.</p>
 <p>The first line below is the <code>andi.w</code> that does the masking. Its constant sits two bytes in, at <code>lev+2</code>. The routine <code>setlev</code> writes a new constant straight into it, so the code changes itself.</p>
 <div class="pair">{{asm 00554-00562 01532-0154e}}{{ts core/game.ts :: const SPEEDS :: const SPEEDS &&& core/game.ts :: /** [setlev] Level 1 :: } }}</div>
