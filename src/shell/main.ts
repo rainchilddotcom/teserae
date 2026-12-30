@@ -1,6 +1,6 @@
 import type { Assets } from '../core/assets.ts';
 import { HEIGHT, WIDTH } from '../video/picture.ts';
-import { SIDE, TOP, TUBE_HEIGHT, TUBE_WIDTH, surround, tubePattern } from '../video/monitor.ts';
+import { GLOW_HEIGHT, GLOW_WIDTH, SIDE, TOP, TUBE_HEIGHT, TUBE_WIDTH, brighten, glowOf, surround, tubePattern } from '../video/monitor.ts';
 import { Clock } from './clock.ts';
 import { Machine } from './machine.ts';
 import { Memory } from './settings.ts';
@@ -38,16 +38,27 @@ function storage(): Storage | undefined {
 }
 const machine = new Machine(assets, readme, seed, new Memory(storage()));
 const speaker = new Speaker(gunzip(fromBase64(tune.gzip)), tune.loopTo);
-const canvas = $<HTMLCanvasElement>('screen'), mask = $<HTMLCanvasElement>('mask'), monitor = $('monitor');
-const context = canvas.getContext('2d', { alpha: false })!;
+const canvas = $<HTMLCanvasElement>('screen'), mask = $<HTMLCanvasElement>('mask'), glow = $<HTMLCanvasElement>('glow'), monitor = $('monitor');
+// Every pixel is worked out here and copied over, so ask for canvases that suit that. Leave
+// as little as possible to the graphics card: an earlier, heavier version of the CRT look came
+// with display driver timeouts in Firefox while the window was being resized.
+const copied: CanvasRenderingContext2DSettings = { alpha: false, willReadFrequently: true };
+const context = canvas.getContext('2d', copied)!, glowing = glow.getContext('2d', copied)!;
 const flat = new ImageData(new Uint8ClampedArray(machine.pixels.buffer), WIDTH, HEIGHT);
-const tube = new Uint32Array(TUBE_WIDTH * TUBE_HEIGHT);
-const bordered = new ImageData(new Uint8ClampedArray(tube.buffer), TUBE_WIDTH, TUBE_HEIGHT);
+const tube = new Uint32Array(TUBE_WIDTH * TUBE_HEIGHT), onScreen = new Uint32Array(tube.length);
+const image = (width: number, height: number) => {
+  const pixels = new Uint32Array(width * height);
+  return { pixels, data: new ImageData(new Uint8ClampedArray(pixels.buffer), width, height) };
+};
+/** The bright picture at its own size and at double, and the glow. */
+const bright = [image(TUBE_WIDTH, TUBE_HEIGHT), image(TUBE_WIDTH * 2, TUBE_HEIGHT * 2)], halo = image(GLOW_WIDTH, GLOW_HEIGHT);
+glow.width = GLOW_WIDTH;
+glow.height = GLOW_HEIGHT;
 const clock = new Clock();
 
 /** The case is this many ST pixels thick if there is room, and at least the other. */
 const CASE = 16, THIN_CASE = 7;
-let crt = false, lines = HEIGHT;
+let crt = false, lines = HEIGHT, enlarge = 1;
 /** The introduction's column when it is beside the monitor, with gaps, in CSS pixels. */
 const BESIDE = 264 + 28 + 2 * 16;
 
@@ -77,16 +88,26 @@ function resize() {
   const fit = fitIn(wide, high);
   const whole = Math.floor(fit), scale = whole < 1 || (crt && whole < fit * 0.85) ? fit : whole;
   const side = Math.floor(Math.min(CASE * scale, (wide - w * scale) / 2, (high - h * scale) / 2.75));
-  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-  for (const c of [canvas, mask]) { c.style.width = `${(w * scale) / ratio}px`; c.style.height = `${(h * scale) / ratio}px`; }
+  const across = Math.round(w * scale), down = Math.round(h * scale); // in screen pixels
+  // At a size in between, draw at double size and let the browser fit it: sharper than stretching the original.
+  enlarge = scale === whole ? 1 : crt ? 2 : 1;
+  if (canvas.width !== w * enlarge || canvas.height !== h * enlarge) { canvas.width = w * enlarge; canvas.height = h * enlarge; }
+  for (const c of [canvas, mask, glow]) { c.style.width = `${across / ratio}px`; c.style.height = `${down / ratio}px`; }
   canvas.style.imageRendering = scale === whole ? '' : 'auto';
   monitor.className = crt ? 'crt' : '';
   monitor.style.setProperty('--side', `${side / ratio}px`);
-  mask.hidden = !crt;
-  if (crt) paintMask(Math.round(w * scale), Math.round(h * scale), scale);
-  show();
+  mask.hidden = glow.hidden = !crt;
+  if (crt) paintMask(across, down, scale);
+  // Centring can leave it part way between two screen pixels. Move it with left and top, not
+  // a transform: that would really draw it half way, and the pattern breaks up into bands.
+  monitor.style.left = monitor.style.top = '';
+  const at = canvas.getBoundingClientRect(), nudge = (n: number) => `${(Math.round(n * ratio) - n * ratio) / ratio}px`;
+  monitor.style.left = nudge(at.left);
+  monitor.style.top = nudge(at.top);
+  show(true);
 }
 function paintMask(w: number, h: number, scale: number) {
+  if (mask.width === w && mask.height === h) return;
   mask.width = w;
   mask.height = h;
   const c = mask.getContext('2d')!, tile = new OffscreenCanvas(3, h);
@@ -94,9 +115,17 @@ function paintMask(w: number, h: number, scale: number) {
   c.fillStyle = c.createPattern(tile, 'repeat')!;
   c.fillRect(0, 0, w, h);
 }
-function show() {
-  if (crt) { surround(machine.pixels, machine.borders, tube); context.putImageData(bordered, 0, 0); }
-  else context.putImageData(flat, 0, 0);
+/** Leaves the screen alone if nothing has changed, unless `anew`, so an idle desktop costs next to nothing. */
+function show(anew = false) {
+  if (!crt) { context.putImageData(flat, 0, 0); return; }
+  surround(machine.pixels, machine.borders, tube);
+  if (!anew && tube.every((p, i) => p === onScreen[i])) return;
+  onScreen.set(tube);
+  glowOf(tube, halo.pixels);
+  glowing.putImageData(halo.data, 0, 0);
+  const { pixels, data } = bright[enlarge - 1];
+  brighten(tube, enlarge, pixels);
+  context.putImageData(data, 0, 0);
 }
 
 // ---- the boss key ----
@@ -158,11 +187,16 @@ function openLink() {
 
 const position = (e: MouseEvent): [number, number] => {
   const r = canvas.getBoundingClientRect();
-  const x = Math.floor(((e.clientX - r.left) * canvas.width) / r.width), y = Math.floor(((e.clientY - r.top) * canvas.height) / r.height);
+  const x = Math.floor(((e.clientX - r.left) * canvas.width) / r.width / enlarge), y = Math.floor(((e.clientY - r.top) * canvas.height) / r.height / enlarge);
   return crt ? [x - SIDE, y - TOP] : [x, y];
 };
 
-addEventListener('resize', resize);
+/** Dragging the edge of a window sends a flood of these, so wait for a pause. */
+let settled = 0;
+addEventListener('resize', () => {
+  clearTimeout(settled);
+  settled = window.setTimeout(() => { if (!machine.boss) resize(); }, 150);
+});
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   // Leave Enter and Space alone when a button has the focus.

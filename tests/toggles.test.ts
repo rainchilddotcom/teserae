@@ -11,7 +11,7 @@ import { Machine } from '../src/shell/machine.ts';
 import { WHITE } from '../src/shell/paint.ts';
 import { CHOICES, Memory, as1992, defaults } from '../src/shell/settings.ts';
 import type { Settings } from '../src/shell/settings.ts';
-import { SIDE, TOP, TUBE_HEIGHT, TUBE_WIDTH, surround, tubePattern } from '../src/video/monitor.ts';
+import { GLOW_HEIGHT, GLOW_WIDTH, SIDE, TOP, TUBE_HEIGHT, TUBE_WIDTH, brighten, glowOf, surround, tubePattern } from '../src/video/monitor.ts';
 import { rgba } from '../src/video/picture.ts';
 import { Tune } from '../src/sound/tune.ts';
 import { Speaker } from '../src/shell/speaker.ts';
@@ -256,10 +256,14 @@ test('F8, CRT monitor: the picture is untouched, and the sides carry on colour 0
   assert.ok(SIDE === TOP && TOP === 240 - 200, 'the same border on every side of a normal screen');
   const desk = new Machine(assets, README, () => 1);
   assert.ok(desk.borders.every((p) => p === WHITE));
-  for (const scale of [2, 3, 5]) {
-    const p = tubePattern(scale, scale * 4), one = 12 * scale;
-    assert.deepEqual(p.slice(0, one), p.slice(one, 2 * one), 'the pattern repeats on every ST line');
-    assert.ok(Math.max(...p.filter((_, i) => i % 4 < 3)) > 225 && Math.min(...p) > 100, 'and never hides the picture');
+  const light = (p: Uint8ClampedArray) => p.reduce((sum, v, i) => (i % 4 < 3 ? sum + v : sum), 0) / ((p.length * 3) / 4) / 255;
+  for (const scale of [1, 1.9, 2, 2.7, 3, 4, 4.8, 5, 7]) {
+    const p = tubePattern(scale, Math.round(scale * 280));
+    assert.ok(Math.abs(light(p) - 0.803) < 0.005, `the same brightness at every size: ${light(p)} at ${scale}`);
+    assert.ok(Math.min(...p) > 130, 'and it never hides the picture');
+    const rows = new Set(p.filter((_, i) => i % 12 === 0));
+    if (scale >= 2) assert.ok(Math.max(...rows) - Math.min(...rows) > 25, `the lines show at ${scale}`);
+    if (Number.isInteger(scale)) assert.deepEqual(p.slice(0, 12 * scale), p.slice(12 * scale, 24 * scale), 'the pattern repeats on every ST line');
   }
 });
 
@@ -269,6 +273,31 @@ test('F9, Help on the title: on returns to the desktop, off ignores it like the 
     press(m, code);
     assert.equal(m.where, helpOnTitle ? 'desktop' : 'title');
   }
+});
+
+test('F8, CRT glow: flat areas keep their colour, a dot spreads without losing light, and doubling is exact', () => {
+  const tube = new Uint32Array(TUBE_WIDTH * TUBE_HEIGHT).fill(0xff20c0e0), glow = new Uint32Array(GLOW_WIDTH * GLOW_HEIGHT);
+  glowOf(tube, glow);
+  assert.ok(glow.every((p) => p === 0xff20c0e0), 'right up to the edges');
+  tube.fill(0xff000000);
+  tube.set([0xff0000f0, 0xff0000f0], 100 * TUBE_WIDTH + 200);
+  tube.set([0xff0000f0, 0xff0000f0], 101 * TUBE_WIDTH + 200);
+  glowOf(tube, glow);
+  const lit = [...glow].filter((p) => p !== 0xff000000);
+  assert.equal(lit.length, 9);
+  assert.equal(lit.reduce((sum, p) => sum + (p & 0xffffff), 0), 0xf0, 'all of it red, and as much as before');
+
+  const once = new Uint32Array(tube.length), twice = new Uint32Array(tube.length * 4);
+  const m = playing({ crt: true });
+  run(m, 50);
+  surround(m.pixels, m.borders, tube);
+  brighten(tube, 1, once);
+  brighten(tube, 2, twice);
+  assert.ok(twice.every((p, i) => p === once[((i / TUBE_WIDTH / 2) >> 1) * TUBE_WIDTH + ((i % (TUBE_WIDTH * 2)) >> 1)]));
+  assert.ok(once.every((p, i) => p >= tube[i]) && once.some((p, i) => p > tube[i]));
+  const start = performance.now();
+  for (let i = 0; i < 50; i++) { glowOf(tube, glow); brighten(tube, 2, twice); }
+  assert.ok((performance.now() - start) / 50 < 10, 'well inside the 20 ms that a frame has');
 });
 
 /** The three planes that hold the scroll text. */

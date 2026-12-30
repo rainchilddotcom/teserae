@@ -342,6 +342,7 @@ Each section has a short story, the original 68000 code, and the matching TypeSc
 | Sixteen copies of a logo | `preshift`, `bytebend` | Trading memory for speed |
 | Drunk wallpaper | `stars` | One bitplane, and loops that join invisibly |
 | Drawing where you are not allowed | `noborder` | Opening the lower border |
+| The monitor is harder than the game | none | What it takes to fake a CRT, next to the game itself |
 | A mismatch nobody could see | `cursrout`, `textdis` | The cursor saves words and restores longs |
 | Nine minutes in nine kilobytes | none | The uncredited tune, and how it was identified |
 | Always back up your source | none | The lost source code, from the scroll text |
@@ -505,7 +506,7 @@ Storage: `teserae.settings` (JSON) and `teserae.highscore`. Missing, damaged or 
 
 **Rotate while moving (F4)** applies only during play: at game over and in pause, Space behaves as before.
 
-**The CRT look (F8)** shows 40 ST pixels of border on every side of a normal 200-line screen (the game opens the lower 40), with scan lines and, from 3 screen pixels per ST pixel, faint red, green and blue stripes. It uses whole-number sizes unless that would waste more than 15% of the space.
+**The CRT look (F8)** shows 40 ST pixels of border on every side of a normal 200-line screen (the game opens the lower 40), with scan lines and, from 3 screen pixels per ST pixel, faint red, green and blue stripes. A blurred copy of the picture is added on top (28%, blurred by about 1.4 ST pixels), so bright areas glow and win back the light that the lines take. **The pattern must let the same light through at every size**, so colours do not change with the window; each screen pixel gets the average of the pattern over it. The picture always starts on a whole screen pixel. Move it there with layout, never a CSS transform, which breaks the stripes up into coloured bands. Do not redraw when nothing has changed. It uses whole-number sizes unless that would waste more than 15% of the space; for a size in between, it draws at double size and lets the browser fit that. Go easy on the graphics card: work out the glow at half size without CSS filters, and do not resize until the window has been still for 150 ms. A heavier version came with display driver timeouts in Firefox during resizing.
 
 ---
 

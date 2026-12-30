@@ -20,6 +20,7 @@
     <li><a href="#logo">Sixteen copies of a logo</a></li>
     <li><a href="#wallpaper">Drunk wallpaper</a></li>
     <li><a href="#border">Drawing where you are not allowed</a></li>
+    <li><a href="#glass">The monitor is harder than the game</a></li>
     <li><a href="#cursor">A mismatch nobody could see</a></li>
     <li><a href="#tune">Nine minutes in nine kilobytes</a></li>
     <li><a href="#backup">Always back up your source</a></li>
@@ -72,6 +73,12 @@
 <p>The switch has to land within a few processor cycles. An interrupt is not that punctual, so the code finishes the job by hand.</p>
 <div class="pair">{{asm 033d0-033e8 03420-03426 0342c}}{{ts video/picture.ts :: export const WIDTH = 320 :: const BORDER = 200; }}</div>
 <p>It reads the position of the beam, then uses that number to jump into the middle of a row of <code>nop</code> instructions. The later the interrupt arrived, the more of them it skips, so whatever comes next always happens at the same time. I am very fond of this. In the port, it is a constant.</p>
+
+<h2 id="glass">The monitor is harder than the game</h2>
+<p>The original never had to think about scan lines. The monitor supplied them for free, along with the glow and the slightly soft edges. A modern screen has none of that, so the port has to fake it.</p>
+<p>Dark lines between the rows are the easy part, but they take away about a fifth of the light, and the colours go flat. So the picture is brightened a little, and a blurred copy is added on top, the way bright areas spill over like a real tube.</p>
+<p>On my PC, running the game takes about 0.14 milliseconds a frame: the rules, the scroller, the wobbling logo and the drunk wallpaper. Making it look like an old monitor takes about 0.8. The authors fitted the whole game into 8 MHz. I spend most of my effort imitating the glass in front of it.</p>
+<p>You can switch it off in the Control Panel.</p>
 
 <h2 id="cursor">A mismatch nobody could see</h2>
 <p>The title screen has a blinking cursor. Before drawing it, the program saves what was underneath, and later puts it back. It saves 16-bit words and restores 32-bit ones.</p>
