@@ -16,7 +16,7 @@ A browser version of Teserae (Atari ST, 1992) that plays, looks and sounds like 
 
 **In scope:** title screen, game, all effects, music, high score, pause.
 
-**Out of scope:** touch controls, hard drop, ghost piece, new graphics, online scores.
+**Out of scope:** hard drop, ghost piece, new graphics, online scores.
 
 ### 1.1 Two phases (owner's decision)
 
@@ -510,6 +510,19 @@ Storage: `teserae.settings` (JSON) and `teserae.highscore`. Missing, damaged or 
 **Rotate while moving (F4)** applies only during play: at game over and in pause, Space behaves as before.
 
 **The CRT look (F8)** shows 40 ST pixels of border on every side of a normal 200-line screen (the game opens the lower 40), with scan lines and, from 3 screen pixels per ST pixel, faint red, green and blue stripes. A blurred copy of the picture is added on top (28%, blurred by about 1.4 ST pixels), so bright areas glow and win back the light that the lines take. **The pattern must let the same light through at every size**, so colours do not change with the window; each screen pixel gets the average of the pattern over it. The picture always starts on a whole screen pixel. Move it there with layout, never a CSS transform, which breaks the stripes up into coloured bands. Do not redraw when nothing has changed. It uses whole-number sizes unless that would waste more than 15% of the space; for a size in between, it draws at double size and lets the browser fit that. Go easy on the graphics card: work out the glow at half size without CSS filters, and do not resize until the window has been still for 150 ms. A heavier version came with display driver timeouts in Firefox during resizing.
+
+---
+
+### 8.8 The touch pad (new) **[choice]**
+
+- It appears on devices whose main pointer is a finger, or at the first touch, and goes away when a real key is pressed. It shows during the title and play, and in the Control Panel. The desktop is used by tapping.
+- **Buttons:** left, right, down and a large Turn. Smaller ones: Pause, Settings and Boss. Leave ends the game at once, so it shows only on the title, when paused, and at game over. Tapping the picture also starts a game from the title and continues after game over.
+- **Layout:** under the picture, or on both sides of it, whichever leaves the picture larger. There the monitor's case and the unused borders are left out, so the 320 × 240 picture fills the space.
+- **Sideways and full screen:** upright was tried on a real phone and felt bad, while sideways felt very good. So on phones, starting the game goes to full screen, which hides the address bar, and locks the screen sideways. Leaving the game undoes both, and so does the boss page, which should look like any other page. If the player leaves full screen by hand, do not insist until the next start. iPhones allow neither, so an upright phone shows a line suggesting to turn it.
+- **On the home screen:** the web copy can be added to a phone's home screen, and then opens like an app, without an address bar. Never prompt for it: the introduction has a small link, on touch screens only, for those who want it. Android browsers offer this only over https and after some use of the page, so the link appears when the browser makes its offer. iPhones make no offer, so there the link explains the Share menu. It has no offline support. The single-file version cannot be installed, so it shows no link.
+- **Shared links:** the web copy has a title, a description and a 1200 × 630 picture of the title screen, drawn by the game during the build, for chat programs to show. They need its full address, and cannot see it while the page has a password.
+- **In the Control Panel,** whose lines are too thin for fingers, left and right become up and down, and Turn becomes Change.
+- **It sends ordinary key presses,** so both settings and the original's quirks apply as on a keyboard. A thumb can slide between the arrows. The game only hears the last key to change, so the old key must be released before the new one is pressed. A tap lasts at least 50 ms, or the game, which looks 50 times a second, could miss it.
 
 ---
 

@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { articleStyle, buildArticle } from './article.mts';
 import { loadAssets } from './assets.mts';
+import { installFiles, installable } from './install.mts';
 import { TUNE_START, dumpTune } from './oracle/music.ts';
 
 const root = new URL('../', import.meta.url);
@@ -71,7 +72,7 @@ export function buildUnlisted(): string {
   change('  <a href="https://github.com/rainchilddotcom/teserae" target="_blank" rel="noopener">Source code on GitHub</a>\n', '');
   change(", { text: 'Source code on GitHub', at: 146, does: 'source' }", '');
   change("source: 'https://github.com/rainchilddotcom/teserae'", "source: ''");
-  return page;
+  return installable(page);
 }
 
 /**
@@ -120,7 +121,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     }
     const out = new URL('dist/unlisted/teserae/', root);
     mkdirSync(out, { recursive: true });
-    for (const [name, text] of Object.entries({ 'index.html': buildUnlisted(), ...passwordFiles({ user, password, folder }) })) writeFileSync(new URL(name, out), text);
+    for (const [name, text] of Object.entries({ 'index.html': buildUnlisted(), ...installFiles, ...passwordFiles({ user, password, folder }) })) writeFileSync(new URL(name, out), text);
     console.log('dist/unlisted/teserae/');
   } else {
     const page = buildPage();

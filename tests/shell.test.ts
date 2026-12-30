@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { Script, createContext } from 'node:vm';
+import { inflateSync } from 'node:zlib';
 import { KEY } from '../src/core/game.ts';
 import { Clock } from '../src/shell/clock.ts';
 import { wrap } from '../src/shell/desktop.ts';
@@ -11,6 +12,7 @@ import { Memory } from '../src/shell/settings.ts';
 import { BLACK, WHITE } from '../src/shell/paint.ts';
 import { loadAssets } from '../tools/assets.mts';
 import { buildPage, buildUnlisted, passwordFiles } from '../tools/build.mts';
+import { iconPng, installFiles } from '../tools/install.mts';
 
 const README = readFileSync(new URL('../original/Read_me.txt', import.meta.url), 'latin1');
 const assets = loadAssets();
@@ -206,6 +208,38 @@ test('the unlisted page asks not to be indexed, and does not link to the source'
   assert.match(page, /<meta name="robots" content="noindex, nofollow">/);
   assert.doesNotMatch(page, /github/i);
   assert.doesNotMatch(buildPage(), /noindex/);
+});
+
+test('only the web copy can be put on a home screen', () => {
+  assert.doesNotMatch(buildPage(), /rel="manifest"|apple-touch-icon|og:/);
+  const page = buildUnlisted(), manifest = JSON.parse(String(installFiles['manifest.json']));
+  const linked = [...page.matchAll(/<link rel="(?:manifest|apple-touch-icon)"[^>]* href="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(linked, ['manifest.json', 'icon-180.png']);
+  for (const { src, sizes } of [...manifest.icons, { src: 'icon-180.png', sizes: '180x180' }]) {
+    const png = Buffer.from(installFiles[src] as Uint8Array), size = png.readUInt32BE(16);
+    assert.equal(png.toString('latin1', 1, 4), 'PNG');
+    assert.equal(`${size}x${size}`, sizes);
+    const rows = inflateSync(png.subarray(41, 41 + png.readUInt32BE(33)));
+    assert.equal(rows.length, size * (size + 1));
+    assert.equal(rows[(size >> 1) * (size + 1) + 1 + (size >> 1)], 255, 'the stem of the T crosses the middle');
+    assert.equal(rows[1], 0);
+  }
+  // Android may keep only the middle circle, 80% across.
+  const round = iconPng(512, 22);
+  const rows = inflateSync(Buffer.from(round).subarray(41, 41 + Buffer.from(round).readUInt32BE(33)));
+  for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) if (rows[y * 513 + 1 + x]) assert.ok(Math.hypot(x - 255.5, y - 255.5) < 512 * 0.4);
+});
+
+test('a shared link has a title, a description and a picture', () => {
+  const page = buildUnlisted(), tag = (name: string) => page.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]+)">`))?.[1];
+  assert.match(page, /<meta name="description" content="[^"]{50,160}">/);
+  assert.ok(tag('og:title') && tag('og:description'));
+  assert.equal(tag('twitter:card'), 'summary_large_image');
+  assert.equal(tag('og:image'), `${tag('og:url')}preview.png`);
+  const png = Buffer.from(installFiles['preview.png'] as Uint8Array);
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)].map(String), [tag('og:image:width'), tag('og:image:height')]);
+  const rows = inflateSync(png.subarray(41, 41 + png.readUInt32BE(33)));
+  assert.ok(rows.filter((v) => v > 100).length > rows.length / 4, 'the title screen is showing');
 });
 
 test('the password files hold no plain password', () => {

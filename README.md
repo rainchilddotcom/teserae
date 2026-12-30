@@ -37,6 +37,8 @@ Run `npm run build`, then open `dist/teserae.html`. It is a single file and work
 | Escape | Toggles Boss Screen: hides the game behind an interesting blog post with some fun facts about the game and code |
 | Backspace (delete on a Mac) | Leave the game (Help on the ST) |
 
+On a phone or tablet, tap `TESERAE.PRG` to boot. Buttons for moving, turning, pausing and the rest appear under the picture, or on both sides of it if you turn the phone sideways, which is much easier to play. Android phones go full screen and sideways by themselves. iPhones don't allow that, so turn the phone yourself. The web copy can also be added to the home screen, and then opens like an app.
+
 The page has a short introduction beside or above the monitor, with a button to read the story behind the game. That is the same article the boss key shows. It covers the authors, how the program works and why it is being kept, and offers the original files.
 
 ### Settings
@@ -71,7 +73,7 @@ The desktop's other menus are worth a look too, especially **File → Show hidde
 You need Node.js 22.18 or later. There is nothing to install.
 
 ```
-npm start          # play at http://localhost:8092, rebuilt on every visit
+npm start          # play at http://localhost:8092, rebuilt on every visit (tools/serve.mts says how to open it on a phone)
 npm run build      # write dist/teserae.html
 npm run build:unlisted  # write dist/unlisted/teserae/ to upload, behind a password from .env.unlisted
 npm test           # run every test, about 20 seconds

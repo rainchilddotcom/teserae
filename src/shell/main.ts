@@ -2,7 +2,8 @@ import type { Assets } from '../core/assets.ts';
 import { HEIGHT, WIDTH } from '../video/picture.ts';
 import { GLOW_HEIGHT, GLOW_WIDTH, SIDE, TOP, TUBE_HEIGHT, TUBE_WIDTH, brighten, glowOf, surround, tubePattern } from '../video/monitor.ts';
 import { Clock } from './clock.ts';
-import { LIGHTS, marble } from './logos.ts';
+import { Fingers } from './fingers.ts';
+import { LIGHTS, SLIM_T, marble } from './logos.ts';
 import { Machine } from './machine.ts';
 import { Memory } from './settings.ts';
 import { Speaker } from './speaker.ts';
@@ -67,6 +68,12 @@ const clock = new Clock();
 /** The case is this many ST pixels thick if there is room, and at least the other. */
 const CASE = 16, THIN_CASE = 7;
 let crt = false, lines = HEIGHT, enlarge = 1;
+/** Whether fingers are in use, and whether the touch pad is showing. */
+let touch = matchMedia('(pointer: coarse)').matches, padded = false;
+/** Room for the touch pad: on both sides together, or under the picture. */
+const PAD_SIDES = 2 * 132, PAD_UNDER = 250;
+/** The pad is for playing, and for the Control Panel, whose lines are too thin for fingers. */
+const wantsPad = () => touch && machine.stage !== 'desktop';
 /** The introduction's column when it is beside the monitor, with gaps, in CSS pixels. */
 const BESIDE = 264 + 28 + 2 * 16;
 
@@ -80,28 +87,49 @@ function resize() {
   const ratio = window.devicePixelRatio || 1;
   // Not innerWidth: on phones that grows to fit whatever is too wide.
   const { clientWidth, clientHeight } = document.documentElement;
-  const w = crt ? TUBE_WIDTH : WIDTH, h = crt ? TUBE_HEIGHT : lines, thin = crt ? THIN_CASE : 0;
+  padded = wantsPad();
+  document.body.classList.toggle('touch', touch);
+  // With the pad there is no room to waste, so leave out the monitor's case and the borders the game never uses.
+  const cased = crt && !padded;
+  const w = cased ? TUBE_WIDTH : WIDTH, h = cased ? TUBE_HEIGHT : crt ? HEIGHT : lines, thin = cased ? THIN_CASE : 0;
   // The case is 1 thick on top and 1.75 below. Without it, always leave room for
   // the game's 240 lines, so pixels stay the same size when the height changes.
   const fitIn = (width: number, height: number) => Math.min(width / (w + 2 * thin), height / (Math.max(h, HEIGHT) + 2.75 * thin));
   // Put the introduction wherever it leaves the picture larger.
   const game = $('game');
-  game.className = 'above';
-  let wide = clientWidth * ratio, high = (clientHeight - $('intro').offsetHeight) * ratio;
-  if (fitIn(wide - BESIDE * ratio, clientHeight * ratio) >= fitIn(wide, high)) {
+  game.className = padded ? 'under' : 'above';
+  let wide = clientWidth * ratio, high = (clientHeight - (padded ? PAD_UNDER : $('intro').offsetHeight)) * ratio;
+  if (padded) {
+    if (fitIn(wide - PAD_SIDES * ratio, clientHeight * ratio) >= fitIn(wide, high)) {
+      game.className = 'sides';
+      wide -= PAD_SIDES * ratio;
+      high = clientHeight * ratio;
+    }
+  } else if (fitIn(wide - BESIDE * ratio, clientHeight * ratio) >= fitIn(wide, high)) {
     game.className = 'beside';
     wide -= BESIDE * ratio;
     high = clientHeight * ratio;
   }
   const fit = fitIn(wide, high);
-  const whole = Math.floor(fit), scale = whole < 1 || (crt && whole < fit * 0.85) ? fit : whole;
-  const side = Math.floor(Math.min(CASE * scale, (wide - w * scale) / 2, (high - h * scale) / 2.75));
-  const across = Math.round(w * scale), down = Math.round(h * scale); // in screen pixels
+  const whole = Math.floor(fit), scale = whole < 1 || padded || (crt && whole < fit * 0.85) ? fit : whole;
+  const side = !cased ? 0 : Math.floor(Math.min(CASE * scale, (wide - w * scale) / 2, (high - h * scale) / 2.75));
+  // The canvases always hold the whole tube. Without the case, the tube's box cuts its borders off.
+  const cw = crt ? TUBE_WIDTH : WIDTH, ch = crt ? TUBE_HEIGHT : lines;
+  const across = Math.round(cw * scale), down = Math.round(ch * scale); // in screen pixels
   // At a size in between, draw at double size and let the browser fit it: sharper than stretching the original.
   enlarge = scale === whole ? 1 : crt ? 2 : 1;
-  if (canvas.width !== w * enlarge || canvas.height !== h * enlarge) { canvas.width = w * enlarge; canvas.height = h * enlarge; }
-  for (const c of [canvas, mask, glow]) { c.style.width = `${across / ratio}px`; c.style.height = `${down / ratio}px`; }
-  canvas.style.imageRendering = scale === whole ? '' : 'auto';
+  if (canvas.width !== cw * enlarge || canvas.height !== ch * enlarge) { canvas.width = cw * enlarge; canvas.height = ch * enlarge; }
+  const cutX = crt && padded ? Math.round(SIDE * scale) : 0, cutY = crt && padded ? Math.round(TOP * scale) : 0;
+  const box = $('tube').style;
+  box.width = `${(across - 2 * cutX) / ratio}px`;
+  box.height = `${(down - cutY) / ratio}px`;
+  for (const c of [canvas, mask, glow]) {
+    c.style.width = `${across / ratio}px`;
+    c.style.height = `${down / ratio}px`;
+    c.style.left = `${-cutX / ratio}px`;
+    c.style.top = `${-cutY / ratio}px`;
+  }
+  canvas.style.imageRendering = scale === whole || (padded && !crt) ? '' : 'auto';
   monitor.className = crt ? 'crt' : '';
   monitor.style.setProperty('--side', `${side / ratio}px`);
   mask.hidden = glow.hidden = !crt;
@@ -139,8 +167,8 @@ function show(anew = false) {
 // ---- the boss key ----
 const article = $('article'), icon = $<HTMLLinkElement>('icon'), title = document.title;
 const svg = (body: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">${body}</svg>`)}`;
-/** The logo's T, white on black. Solid, because an outline is a jumble in a 16-pixel tab. */
-const GAME_ICON = svg('<g shape-rendering="crispEdges"><path d="M0 0h16v16H0z"/><path fill="#fff" d="M2 2h12v5h-2V5h-3v7h2v2H5v-2h2V5H4v2H2z"/></g>');
+/** The logo's T, white on black. */
+const GAME_ICON = svg(`<g shape-rendering="crispEdges"><path d="M0 0h16v16H0z"/><path fill="#fff" d="${SLIM_T.map(([x, y, w, h]) => `M${x} ${y}h${w}v${h}h-${w}z`).join('')}"/></g>`);
 const BLOG_ICON = svg('<path fill="#57606a" d="M2 1h12v14H2z"/><path stroke="#fff" d="M4 4.5h8M4 7.5h8M4 10.5h5"/>');
 
 /** Make the page match the machine. Everything is already loaded, so it is instant. */
@@ -155,6 +183,7 @@ function showBoss() {
   clock.reset();
   if (on) article.focus({ preventScroll: true });
   else resize();
+  immerse();
 }
 article.addEventListener('click', (e) => {
   const link = (e.target as Element).closest('a');
@@ -171,9 +200,10 @@ function tick(now: number) {
   if (machine.boss) return;
   const n = clock.frames(now);
   for (let i = 0; i < n; i++) machine.frame();
-  if (machine.memory.settings.crt !== crt || machine.lines !== lines) resize();
+  if (machine.memory.settings.crt !== crt || machine.lines !== lines || wantsPad() !== padded) { fingers.clear(); resize(); }
   else if (n) show();
   if (machine.light !== light) headed.putImageData(headings.get(light = machine.light)!, 0, 0);
+  if (padded) labelPad();
   speaker.mute(!machine.memory.settings.music);
   const words = machine.panelOpen ? machine.panel.describe(machine.memory.settings) : machine.where === 'desktop' ? machine.desktop.describe() : '';
   if (say.textContent !== words) say.textContent = words;
@@ -181,13 +211,102 @@ function tick(now: number) {
   if (machine.where !== shown) {
     shown = machine.where;
     document.body.dataset.where = shown;
+    if (shown === 'desktop') immerse();
     for (const b of document.querySelectorAll<HTMLButtonElement>('#controls button')) b.disabled = shown !== 'desktop';
     for (const a of document.querySelectorAll<HTMLElement>('#controls a')) a.hidden = shown !== 'desktop';
   }
 }
 
 /** Call after any click or key press that might have booted the game. */
-const unlockSound = () => { if (machine.where !== 'desktop' && !machine.boss) speaker.unlock(); };
+const unlockSound = () => {
+  if (machine.where !== 'desktop' && !machine.boss) speaker.unlock();
+  immerse();
+};
+
+/** Set while we hold the full screen, and once someone has left it by hand. */
+let immersed = false, declined = false;
+/**
+ * On a phone, play in full screen and sideways: it hides the address bar, and
+ * thumbs reach better. Going in needs a tap, so this is called from clicks too.
+ * iPhones allow neither, so the page suggests turning the phone instead.
+ */
+function immerse() {
+  const phone = touch && Math.min(screen.width, screen.height) < 600;
+  if (machine.where === 'desktop') declined = false;
+  // The boss page should look like any other page, so it gets the address bar back.
+  const wanted = phone && machine.where !== 'desktop' && !machine.boss;
+  if (!wanted && immersed) {
+    immersed = false;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); // this unlocks the direction too
+  } else if (wanted && !immersed && !declined && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+    immersed = true;
+    document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+      .then(() => (screen.orientation as unknown as { lock?(to: string): Promise<void> }).lock?.('landscape'), () => { immersed = false; })
+      .catch(() => {}); // full screen, but free to turn
+  }
+}
+document.addEventListener('fullscreenchange', () => {
+  if (document.fullscreenElement || !immersed) return;
+  immersed = false;
+  declined = true; // until the next time the game is started
+});
+
+// ---- the touch pad ----
+const pad = $('pad'), turn = $('turn'), padKeys = [...pad.querySelectorAll<HTMLButtonElement>('[data-key]')];
+const extra = (code: string) => pad.querySelector<HTMLButtonElement>(`[data-tap=${code}]`)!;
+/** In the Control Panel, left and right go up and down the list. */
+const IN_PANEL: Record<string, string> = { ArrowLeft: 'ArrowUp', ArrowRight: 'ArrowDown' };
+const fingers = new Fingers({
+  down: (code) => { machine.keyDown(machine.panelOpen ? IN_PANEL[code] ?? code : code, false); },
+  up: (code) => machine.keyUp(code),
+  now: () => performance.now(),
+  later: (what, ms) => { setTimeout(what, ms); },
+});
+const TURN = { desktop: '', panel: 'Change', title: 'Start', play: 'Turn', paused: 'Turn', over: 'Continue' };
+/** Say what each button does now. */
+function labelPad() {
+  const { stage } = machine;
+  for (const b of padKeys) b.classList.toggle('held', fingers.isDown(b.dataset.key!));
+  const leave = extra('Backspace');
+  if (pad.dataset.stage === stage && leave.hidden !== machine.mayLeave) return;
+  pad.dataset.stage = stage;
+  turn.querySelector('span')!.textContent = TURN[stage];
+  extra('KeyP').textContent = stage === 'paused' ? 'Resume' : 'Pause';
+  extra('KeyP').hidden = stage !== 'play' && stage !== 'paused';
+  extra('F1').textContent = stage === 'panel' ? 'Close' : 'Settings';
+  leave.hidden = !machine.mayLeave;
+  padKeys[0].ariaLabel = stage === 'panel' ? 'Up' : 'Left';
+  padKeys[1].ariaLabel = stage === 'panel' ? 'Down' : 'Right';
+}
+const keyUnder = (e: PointerEvent) => document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('#pad [data-key]')?.dataset.key;
+pad.addEventListener('pointerdown', (e) => {
+  const code = keyUnder(e);
+  if (!code || e.button !== 0) return;
+  e.preventDefault();
+  fingers.put(e.pointerId, code);
+});
+// A thumb can slide between the arrows. Between buttons, it keeps the last one.
+addEventListener('pointermove', (e) => {
+  if (!fingers.has(e.pointerId)) return;
+  const code = keyUnder(e);
+  if (code && code !== 'Space' && !fingers.on(e.pointerId, 'Space')) fingers.put(e.pointerId, code);
+});
+for (const type of ['pointerup', 'pointercancel'] as const) addEventListener(type, (e) => fingers.lift(e.pointerId));
+/** Press a key and let go again. */
+function tap(code: string) { fingers.put(-1, code); fingers.lift(-1); }
+pad.addEventListener('click', (e) => {
+  const b = (e.target as Element).closest('button');
+  if (!b) return;
+  if (b.dataset.key) { if (e.detail === 0) tap(b.dataset.key); } // from a screen reader or a keyboard
+  else if (b.dataset.tap === 'F1' || b.dataset.tap === 'Escape') machine.keyDown(b.dataset.tap, false);
+  else tap(b.dataset.tap!);
+  showBoss();
+  unlockSound();
+});
+for (const type of ['contextmenu', 'dblclick']) pad.addEventListener(type, (e) => e.preventDefault());
+/** The first touch brings the pad out, and a real keyboard puts it away. */
+function useTouch(on: boolean) { if (touch !== on) { touch = on; document.body.classList.toggle('touch', on); } }
+addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') useTouch(true); }, true);
 
 /** Only ever from a click, so browsers allow it. */
 function openLink() {
@@ -209,6 +328,7 @@ addEventListener('resize', () => {
 });
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  useTouch(false);
   // Leave Enter and Space alone when a button has the focus.
   if (['Enter', 'NumpadEnter', 'Space'].includes(e.code) && e.target instanceof HTMLButtonElement && machine.where === 'desktop') return;
   if (machine.keyDown(e.code, e.repeat)) e.preventDefault();
@@ -216,7 +336,7 @@ addEventListener('keydown', (e) => {
   unlockSound();
 });
 addEventListener('keyup', (e) => machine.keyUp(e.code));
-addEventListener('blur', () => machine.keyboard.clear());
+addEventListener('blur', () => { fingers.clear(); machine.keyboard.clear(); });
 document.addEventListener('visibilitychange', () => { clock.reset(); speaker.hold(document.hidden || machine.boss); });
 canvas.addEventListener('pointermove', (e) => machine.desktop.move(...position(e)));
 canvas.addEventListener('pointerdown', (e) => {
@@ -226,7 +346,10 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 for (const type of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(type, () => machine.desktop.release());
 canvas.addEventListener('pointerleave', () => { machine.desktop.pointer.seen = false; });
-canvas.addEventListener('click', (e) => { machine.desktop.move(...position(e)); machine.click(...position(e)); showBoss(); unlockSound(); openLink(); });
+canvas.addEventListener('click', (e) => {
+  if (touch && (machine.stage === 'title' || machine.stage === 'over')) tap('Space'); // where else would you tap?
+  machine.desktop.move(...position(e)); machine.click(...position(e)); showBoss(); unlockSound(); openLink();
+});
 canvas.addEventListener('wheel', (e) => { machine.desktop.scrollBy(Math.sign(e.deltaY) * 3); }, { passive: true });
 heading.addEventListener('pointerenter', () => machine.shine());
 const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -234,6 +357,28 @@ machine.still = lessMotion.matches;
 lessMotion.addEventListener('change', () => { machine.still = lessMotion.matches; });
 $('run').addEventListener('click', () => { machine.act(machine.desktop.open('game')); unlockSound(); $('run').blur(); });
 $('read').addEventListener('click', () => { machine.desktop.open('readme'); $('read').blur(); });
+// ---- the home screen ----
+/** Android's offer to install the page. Kept for the button, so that it never pops up by itself. */
+interface InstallOffer extends Event { prompt(): Promise<unknown> }
+let offer: InstallOffer | undefined;
+const offered = $('offer'), how = $('how');
+const isApp = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+/** iPhones and iPads have no such offer, so there the button explains how. Only they have `standalone`. */
+const isApple = 'standalone' in navigator && navigator.maxTouchPoints > 1;
+function showInstall(on: boolean) { if (offered.hidden === on) { offered.hidden = !on; resize(); } }
+if (document.getElementById('manifest')) {
+  if (isApple && !isApp) showInstall(true);
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); offer = e as InstallOffer; showInstall(true); });
+  addEventListener('appinstalled', () => { offer = undefined; showInstall(false); });
+}
+$('install').addEventListener('click', () => {
+  if (offer) void offer.prompt().catch(() => {}); // it can be used only once: the browser sends another if they say no
+  else how.textContent = 'It’s in your browser’s Share menu, as “Add to Home Screen”.';
+  offer = undefined;
+  showInstall(false);
+  resize();
+});
+
 $('story').addEventListener('click', () => { $('story').blur(); if (!machine.boss) machine.toggleBoss(); showBoss(); });
 $('options').addEventListener('click', () => { machine.act('panel'); $('options').blur(); });
 

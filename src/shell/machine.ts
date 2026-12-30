@@ -176,6 +176,15 @@ export class Machine {
     if (!repeat) this.keyboard.down(code, this.carryOn);
     return stKey(code) !== undefined;
   }
+  /** What the touch pad's buttons should offer. */
+  get stage(): 'desktop' | 'panel' | 'title' | 'play' | 'paused' | 'over' {
+    if (this.panelOpen) return 'panel';
+    const { where, game } = this;
+    if (where === 'desktop' || where === 'title') return where;
+    return game?.dead ? 'over' : game?.paused ? 'paused' : 'play';
+  }
+  /** Leaving ends the game at once, so do not offer it where a thumb might slip. */
+  get mayLeave() { return this.stage === 'paused' || this.stage === 'over' || (this.stage === 'title' && this.memory.settings.helpOnTitle); }
   /** Toggle F4 applies only in play, so that Space still works at game over. */
   private get carryOn() {
     const g = this.game;

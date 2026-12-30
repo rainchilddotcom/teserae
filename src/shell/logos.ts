@@ -65,5 +65,8 @@ export function fiery({ font, borderPalette }: Assets, word: string): Art {
   return { w, h, pixels };
 }
 
+/** The logo's T, slim and solid, as boxes in a 16 by 16 square. An outline is a jumble in a tab that small. */
+export const SLIM_T = [[2, 2, 12, 3], [2, 2, 2, 5], [12, 2, 2, 5], [7, 5, 2, 7], [5, 12, 6, 2]];
+
 /** The logo's T as overlapping boxes, x, y, w, h. Fill them, then fill them again one pixel smaller to leave an outline. */
 export const SMALL_T = [[0, 0, 18, 5], [0, 0, 5, 8], [13, 0, 5, 8], [6, 0, 6, 17], [4, 13, 10, 4]];
