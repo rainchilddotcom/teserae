@@ -2,6 +2,7 @@ import type { Assets } from '../core/assets.ts';
 import { HEIGHT, WIDTH } from '../video/picture.ts';
 import { GLOW_HEIGHT, GLOW_WIDTH, SIDE, TOP, TUBE_HEIGHT, TUBE_WIDTH, brighten, glowOf, surround, tubePattern } from '../video/monitor.ts';
 import { Clock } from './clock.ts';
+import { LIGHTS, marble } from './logos.ts';
 import { Machine } from './machine.ts';
 import { Memory } from './settings.ts';
 import { Speaker } from './speaker.ts';
@@ -32,6 +33,13 @@ function seed(): number {
 }
 
 const { assets, readme, tune } = unpack();
+/** The page's heading, for each step of its glint. */
+const headings = new Map(LIGHTS.map((lit) => {
+  const { pixels, w, h } = marble(assets, lit);
+  return [lit, new ImageData(new Uint8ClampedArray(pixels.buffer), w, h)];
+}));
+const heading = $<HTMLCanvasElement>('logo'), headed = heading.getContext('2d')!;
+let light = -1;
 /** Some browsers forbid even asking for storage. */
 function storage(): Storage | undefined {
   try { return localStorage; } catch { return undefined; }
@@ -131,7 +139,8 @@ function show(anew = false) {
 // ---- the boss key ----
 const article = $('article'), icon = $<HTMLLinkElement>('icon'), title = document.title;
 const svg = (body: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">${body}</svg>`)}`;
-const GAME_ICON = svg('<path fill="#0c0" d="M0 0h16v16H0z"/><path d="M6 3h4v4h4v5H2V7h4z"/>');
+/** The logo's T, white on black. Solid, because an outline is a jumble in a 16-pixel tab. */
+const GAME_ICON = svg('<g shape-rendering="crispEdges"><path d="M0 0h16v16H0z"/><path fill="#fff" d="M2 2h12v5h-2V5h-3v7h2v2H5v-2h2V5H4v2H2z"/></g>');
 const BLOG_ICON = svg('<path fill="#57606a" d="M2 1h12v14H2z"/><path stroke="#fff" d="M4 4.5h8M4 7.5h8M4 10.5h5"/>');
 
 /** Make the page match the machine. Everything is already loaded, so it is instant. */
@@ -164,6 +173,7 @@ function tick(now: number) {
   for (let i = 0; i < n; i++) machine.frame();
   if (machine.memory.settings.crt !== crt || machine.lines !== lines) resize();
   else if (n) show();
+  if (machine.light !== light) headed.putImageData(headings.get(light = machine.light)!, 0, 0);
   speaker.mute(!machine.memory.settings.music);
   const words = machine.panelOpen ? machine.panel.describe(machine.memory.settings) : machine.where === 'desktop' ? machine.desktop.describe() : '';
   if (say.textContent !== words) say.textContent = words;
@@ -218,6 +228,10 @@ for (const type of ['pointerup', 'pointercancel'] as const) canvas.addEventListe
 canvas.addEventListener('pointerleave', () => { machine.desktop.pointer.seen = false; });
 canvas.addEventListener('click', (e) => { machine.desktop.move(...position(e)); machine.click(...position(e)); showBoss(); unlockSound(); openLink(); });
 canvas.addEventListener('wheel', (e) => { machine.desktop.scrollBy(Math.sign(e.deltaY) * 3); }, { passive: true });
+heading.addEventListener('pointerenter', () => machine.shine());
+const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
+machine.still = lessMotion.matches;
+lessMotion.addEventListener('change', () => { machine.still = lessMotion.matches; });
 $('run').addEventListener('click', () => { machine.act(machine.desktop.open('game')); unlockSound(); $('run').blur(); });
 $('read').addEventListener('click', () => { machine.desktop.open('readme'); $('read').blur(); });
 $('story').addEventListener('click', () => { $('story').blur(); if (!machine.boss) machine.toggleBoss(); showBoss(); });

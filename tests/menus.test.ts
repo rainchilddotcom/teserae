@@ -31,10 +31,15 @@ test('every menu entry does what it says', () => {
   const { m, visit } = desk();
   pick(m, 'Desk', 'About Teserae...');
   assert.equal(m.desktop.view, 'about');
-  m.click(160, 170);
+  m.click(160, 156);
+  assert.equal(m.link, LINKS.atarimania);
+  m.link = undefined;
+  assert.equal(m.desktop.view, 'about', 'a link leaves the box open');
+  m.click(160, 172);
+  assert.equal(m.link, undefined);
   pick(m, 'Desk', 'About Rainchild...');
   assert.equal(m.desktop.view, 'rainchild');
-  for (const [y, link] of [[139, LINKS.site], [151, LINKS.source]] as const) {
+  for (const [y, link] of [[149, LINKS.site], [161, LINKS.source]] as const) {
     m.click(160, y);
     assert.equal(m.link, link);
     m.link = undefined;
@@ -134,6 +139,37 @@ test('menus: slide between them, skip the dividing line, use the keyboard, and c
   assert.equal(d.describe(), 'Reset to 1992');
   key('ArrowRight', 'ArrowDown', 'Enter');
   assert.equal(d.view, 'rainchild');
+});
+
+test('the marble logos glint like the title screen, and never during play', () => {
+  const { m } = desk();
+  const lights = (frames: number) => { const seen: number[] = []; for (let i = 0; i < frames; i++) { m.frame(); seen.push(m.light); } return seen; };
+  const glint = [10, 11, 12, 13, 14, 15].flatMap((c) => [c, c, c]);
+  const settle = lights(800).filter((c) => c);
+  assert.ok(settle.length >= 18);
+  while (m.light) m.frame();
+  assert.deepEqual(lights(750).filter((c) => c), glint, 'once every 15 seconds');
+  pick(m, 'Desk', 'About Teserae...');
+  const before = m.pixels.slice();
+  let changed = 0;
+  for (let i = 0; i < 60; i++) { m.frame(); if (m.light && m.pixels.some((p, j) => p !== before[j])) changed++; }
+  assert.equal(changed, 15, 'and in the box, soon after it opens (colour 10 is not in the lettering)');
+  m.shine();
+  assert.deepEqual(lights(30).filter((c) => c), glint);
+  m.still = true;
+  assert.ok(lights(1600).every((c) => !c), 'with less movement, not by itself');
+  m.shine();
+  assert.deepEqual(lights(1600).filter((c) => c), glint, 'but once when asked');
+  m.still = false;
+
+  m.keyDown('Enter', false);
+  m.keyDown('Enter', false);
+  while (m.where !== 'title') m.frame();
+  assert.deepEqual(lights(1500).filter((c) => c).slice(0, 18), glint, 'along with the title screen');
+  m.keyDown('Space', false);
+  while (m.where !== 'game') m.frame();
+  m.shine();
+  assert.ok(lights(1600).every((c) => !c));
 });
 
 test('everything fits: menus on the desktop, and text in its boxes', () => {

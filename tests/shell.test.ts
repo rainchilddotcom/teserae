@@ -137,7 +137,7 @@ test('the readme fits its window with no words lost', () => {
 
 test('the built page is one self-contained file, and its game plays exactly like the source', () => {
   const page = buildPage();
-  assert.doesNotMatch(page, /<(img|iframe)|<link(?![^>]+href="data:)|<script[^>]+src=|https?:\/\/(?!www\.w3\.org\/2000\/svg|www\.rainchild\.com['"]|github\.com\/rainchilddotcom\/teserae['"]|www\.stformat\.com\/stf38\/|www\.atarimania\.com\/mags\/pdf\/)/);
+  assert.doesNotMatch(page, /<(img|iframe)|<link(?![^>]+href="data:)|<script[^>]+src=|https?:\/\/(?!www\.w3\.org\/2000\/svg|www\.rainchild\.com['"]|github\.com\/rainchilddotcom\/teserae['"]|www\.stformat\.com\/stf38\/|www\.atarimania\.com\/(mags\/pdf|games)\/)/);
   const code = page.split('<script type="module">')[1].split('</script>')[0];
   // Run everything but main.ts, which needs a browser.
   const library = code.slice(0, code.lastIndexOf('const module0 = '));

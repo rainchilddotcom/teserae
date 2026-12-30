@@ -6,6 +6,8 @@ import { ORIGINAL } from '../core/options.ts';
 import type { Options } from '../core/options.ts';
 import { HEIGHT, Picture, WIDTH } from '../video/picture.ts';
 import { DESK_HEIGHT, Desktop } from './desktop.ts';
+import { GLINT, GLINT_EVERY, LIGHTS, fiery, halved, litAt, marble } from './logos.ts';
+import type { Art } from './logos.ts';
 import { LINKS } from './menus.ts';
 import type { Action } from './menus.ts';
 import { Keyboard, stKey } from './keys.ts';
@@ -18,6 +20,9 @@ import { Memory, as1992, defaults } from './settings.ts';
 const BEE_FRAMES = 30, BOOT_BLACK = 25;
 /** Black frames at a change of scene, in place of the original's unpacking. */
 const SCENE_BLACK = 25;
+
+/** A glint that was asked for starts within half a second. */
+const ASKED = GLINT + 25;
 
 export class Machine {
   readonly pixels = new Uint32Array(WIDTH * HEIGHT);
@@ -34,6 +39,13 @@ export class Machine {
   boss = false;
   /** A web address to open, for the page to take. */
   link: string | undefined;
+  /** The colour lit by the glint on the marble logos outside the game: 0 for none. */
+  light = 0;
+  /** For people who have asked for less movement: glint only when they point at the heading or open the box. */
+  still = false;
+  private glint = 50; // the first is a second after the page appears
+  private readonly glinting: Map<number, Art>;
+  private opened = false;
   private booting = 0;
   private black = 0;
   private readonly picture = new Picture();
@@ -47,7 +59,8 @@ export class Machine {
     this.memory = memory;
     this.assets = assets;
     this.newSeed = newSeed;
-    this.desktop = new Desktop(readme, assets.scrollText);
+    this.glinting = new Map(LIGHTS.map((lit) => [lit, halved(marble(assets, lit))]));
+    this.desktop = new Desktop(readme, assets.scrollText, { about: this.glinting.get(0)!, rainchild: fiery(assets, 'RAINCHILD') });
     this.desktop.setHiddenFiles(memory.hiddenFiles);
     this.applySettings();
     this.drawDesktop();
@@ -112,7 +125,7 @@ export class Machine {
     if (this.where !== 'desktop') return;
     if (action === 'panel' && !this.panelOpen) this.togglePanel();
     if (action === 'blog') this.toggleBoss();
-    if (action === 'site' || action === 'source') this.link = LINKS[action];
+    if (action === 'site' || action === 'source' || action === 'atarimania') this.link = LINKS[action];
     if (action === 'crt') this.change('crt');
     if (action === 'hidden') this.desktop.setHiddenFiles(this.memory.hiddenFiles = !this.memory.hiddenFiles);
     if (action === 'modern') {
@@ -131,6 +144,7 @@ export class Machine {
   click(x: number, y: number) {
     if (this.panelOpen) this.actOnPanel(this.panel.click(x, y));
     else if (this.where === 'desktop') this.act(this.desktop.click(x, y));
+    this.welcome();
   }
   /** Returns true if the key means something here, so the browser should ignore it. */
   keyDown(code: string, repeat: boolean): boolean {
@@ -155,6 +169,7 @@ export class Machine {
     if (this.where === 'desktop') {
       const { used, action } = this.desktop.key(code);
       if (!repeat) this.act(action);
+      this.welcome();
       return used;
     }
     if (code === 'ArrowUp' && !this.options.upRotates) return false;
@@ -173,9 +188,28 @@ export class Machine {
 
   // ---- time ------------------------------------------------------------
 
+  /** Glint half a second after About Teserae opens. */
+  private welcome() {
+    const open = this.desktop.view === 'about';
+    if (open && !this.opened) this.glint = ASKED;
+    this.opened = open;
+  }
+  /** Start a glint, unless something is being played or one is under way. */
+  shine() { if (this.where === 'desktop' && this.glint > GLINT) this.glint = GLINT + 1; }
+  /** The logos glint on the desktop, and along with the title screen, but never during play. */
+  private shimmer() {
+    const { where } = this;
+    const waiting = this.still && this.glint > ASKED;
+    if (where === 'desktop' && !waiting) this.glint = this.glint > 1 ? this.glint - 1 : GLINT_EVERY;
+    // The title screen's own glint, from the colours it is about to show.
+    const lit = where === 'desktop' ? litAt(this.glint) : where === 'title' && !this.panelOpen && !this.still ? this.game!.titlePalette.findIndex((c, i) => i >= 10 && c > 0) : 0;
+    this.light = Math.max(0, lit);
+    this.desktop.titles.about = this.glinting.get(this.light)!;
+  }
   /** One fiftieth of a second. */
   frame() {
     if (this.boss) return;
+    this.shimmer();
     if (this.booting) { this.boot(); return; }
     const g = this.game;
     if (this.panelOpen) { this.drawPanel(); return; }

@@ -2,6 +2,8 @@
 import { BAR as BLUES, HEIGHT, WIDTH, rgba } from '../video/picture.ts';
 import { ENTRY_HEIGHT, MENUS, entryAt, menuBox, step, titleAt } from './menus.ts';
 import type { AboutBox, Action } from './menus.ts';
+import { SMALL_T } from './logos.ts';
+import type { Art } from './logos.ts';
 import { BLACK, GREEN, GREY, Paint, WHITE } from './paint.ts';
 
 type Item = 'game' | 'readme' | 'scroller';
@@ -17,22 +19,21 @@ const FILES: Record<Item, { x: number; y: number; name: string }> = {
   scroller: { x: 88, y: 106, name: 'SCROLLER.TXT' }, // a hidden file
 };
 const READER = { x: 8, y: 13, w: 304, h: 184 };
-const ABOUT = { x: 24, y: 12, w: 272, h: 176 };
+const ABOUT = { x: 24, y: 11, w: 272, h: 186 };
 const CREDITS = [['Code', 'Ste B'], ['Graphics', 'The Outrunner (Nick)'], ['Font', 'Spaz'], ['Music', 'Mad Max (Jochen Hippel)']];
 /** No line in a box may be longer than this. */
 export const DIALOG_COLUMNS = 31;
 export const RAINCHILD = [
-  'This remake is by Rainchild,', 'who played the original on an', 'Atari ST, and still remembers', 'the speed bug.', '',
+  'Unofficial remake by Rainchild', '', '"Even after three decades,', 'it\'s still my favourite', 'falling-block game."', '',
   'Built with the help of AI, and', 'checked frame by frame against', 'the 1992 program.',
 ];
-/** Links in the About Rainchild box, and how far down it they are. */
-const RAINCHILD_LINKS: { text: string; at: number; does: Action }[] = [
-  { text: 'www.rainchild.com', at: 123, does: 'site' }, { text: 'Source code on GitHub', at: 135, does: 'source' },
-];
+/** Links in the About boxes, and how far down they are. */
+const ABOUT_LINKS: Record<AboutBox, { text: string; at: number; does: Action }[]> = {
+  about: [{ text: 'Teserae on Atarimania', at: 141, does: 'atarimania' }],
+  rainchild: [{ text: 'www.rainchild.com', at: 134, does: 'site' }, { text: 'Source code on GitHub', at: 146, does: 'source' }],
+};
 const LINK_BLUE = rgba(0x007);
 const NOTICE = { x: 24, y: 50, w: 272, h: 92 };
-/** The title's lettering, after the game's scroll text: gold, then red. */
-const GOLD = [0x770, 0x760, 0x750, 0x740, 0x730, 0x720, 0x710].map(rgba);
 
 const ARROW = ['#', '##', '###', '####', '#####', '######', '#######', '########', '#####', '##.##', '#..##', '....##', '....##'];
 const BEE = [
@@ -101,7 +102,9 @@ export class Desktop {
   pointer = { x: 160, y: 120, seen: false };
   private readonly documents: { readme: string[]; scroller: string[] };
   private readonly hiddenBytes: number;
-  constructor(readme: string, scrollText: Uint8Array = new Uint8Array([0xff])) {
+  titles: Record<AboutBox, Art>;
+  constructor(readme: string, scrollText: Uint8Array, titles: Record<AboutBox, Art>) {
+    this.titles = titles;
     this.documents = { readme: wrap(readme, COLUMNS), scroller: wrap(scrollerText(scrollText), COLUMNS) };
     this.hiddenBytes = scrollText.length;
   }
@@ -171,8 +174,8 @@ export class Desktop {
     if (this.busy) return;
     if (this.ignoreClick) { this.ignoreClick = false; return; } // it began on the scroll bar
     if (this.view === 'reader') { if (inside(closeBox(READER), x, y) || !inside(READER, x, y)) this.view = 'files'; return; }
-    if (this.view === 'rainchild') { // a link leaves the box open
-      const link = RAINCHILD_LINKS.find(({ text, at }) => inside({ x: ABOUT.x + ((ABOUT.w - text.length * 8) >> 1), y: ABOUT.y + at - 2, w: text.length * 8, h: 12 }, x, y));
+    if (this.view === 'about' || this.view === 'rainchild') { // a link leaves the box open
+      const link = ABOUT_LINKS[this.view].find(({ text, at }) => inside({ x: ABOUT.x + ((ABOUT.w - text.length * 8) >> 1), y: ABOUT.y + at - 2, w: text.length * 8, h: 12 }, x, y));
       if (link) return link.does;
     }
     if (this.view === 'about' || this.view === 'rainchild' || this.view === 'notice') { this.view = 'files'; return; }
@@ -275,13 +278,11 @@ export class Desktop {
     // The outline stays black when selected, so every icon keeps its size.
     const wide = name.length * 8, ix = x + ((wide - 32) >> 1);
     p.box(ix, y, 32, 26, paper);
-    if (item === 'game') { // a program: a window with a textured bar, and a T made of an L and a J
+    if (item === 'game') { // a program: a window with a textured bar, and the logo's T
       for (let j = 0; j < 4; j++) for (let i = j & 1; i < 30; i += 2) p.rect(ix + 1 + i, y + 1 + j, 1, 1, ink);
       p.rect(ix + 1, y + 5, 30, 1, ink);
-      for (const [arm, stem] of [[5, 10], [17, 17]]) { // 5-pixel cells, with a gap between the two pieces
-        p.rect(ix + arm, y + 8, 10, 5, ink);
-        p.rect(ix + stem, y + 13, 5, 10, ink);
-      }
+      for (const [i, j, w, h] of SMALL_T) p.rect(ix + 7 + i, y + 7 + j, w, h, ink);
+      for (const [i, j, w, h] of SMALL_T) p.rect(ix + 8 + i, y + 8 + j, w - 2, h - 2, paper);
     } else for (let i = 0; i < 6; i++) p.rect(ix + 5, y + 5 + i * 3, i === 5 ? 12 : 22, 1, ink); // a page of text
     p.rect(x, y + 30, wide, 10, on ? BLACK : WHITE);
     p.text(name, x, y + 32, on ? WHITE : BLACK);
@@ -343,22 +344,23 @@ export class Desktop {
     for (let i = 0; i < 3; i++) p.box(x + (w >> 1) - 25 + i, y + h - 28 + i, 50 - 2 * i, 18 - 2 * i); // thick, as on an ST's default button
     p.text('OK', x + (w >> 1) - 8, y + h - 22);
   }
-  /** Big gold letters on the blue bar from the game's lower border. */
-  private banner(p: Paint, { x, y, w }: Box, title: string) {
-    p.rect(x + 3, y + 3, w - 6, 34, BLACK);
+  /** The original's lettering on the blue bar from the game's lower border, and the box's links. */
+  private banner(p: Paint, { x, y, w }: Box, box: AboutBox) {
+    p.rect(x + 3, y + 3, w - 6, 36, BLACK);
     BLUES.forEach((c, i) => p.rect(x + 3, y + 7 + i * 2, w - 6, 2, rgba(c)));
-    p.letters(title, x + ((w - title.length * 24) >> 1), y + 10, 3, (line) => GOLD[Math.floor(line / 3)]);
-  }
-  private rainchild(p: Paint) {
-    const { x, y, w } = ABOUT;
-    this.dialog(p, ABOUT);
-    this.banner(p, ABOUT, 'RAINCHILD');
-    RAINCHILD.forEach((s, i) => p.text(s, x + ((w - s.length * 8) >> 1), y + 42 + i * 10));
-    for (const { text, at } of RAINCHILD_LINKS) {
+    const art = this.titles[box];
+    p.art(art, x + ((w - art.w) >> 1), y + 4);
+    for (const { text, at } of ABOUT_LINKS[box]) {
       const left = x + ((w - text.length * 8) >> 1);
       p.text(text, left, y + at, LINK_BLUE);
       p.rect(left, y + at + 9, text.length * 8, 1, LINK_BLUE);
     }
+  }
+  private rainchild(p: Paint) {
+    const { x, y, w } = ABOUT;
+    this.dialog(p, ABOUT);
+    this.banner(p, ABOUT, 'rainchild');
+    RAINCHILD.forEach((s, i) => p.text(s, x + ((w - s.length * 8) >> 1), y + 42 + i * 10));
   }
   private drawNotice(p: Paint) {
     this.dialog(p, NOTICE);
@@ -369,18 +371,17 @@ export class Desktop {
     const centred = (s: string, at: number) => p.text(s, x + ((w - s.length * 8) >> 1), y + at);
     const rule = (at: number) => p.rect(x + 8, y + at, w - 16, 1, BLACK);
     this.dialog(p, ABOUT);
-    this.banner(p, ABOUT, 'TESERAE');
+    this.banner(p, ABOUT, 'about');
 
     centred('The Albanian Sausage Corporation', 43);
-    centred('1992', 53);
-    rule(64);
-    CREDITS.forEach(([job, name], i) => { p.text(job, x + 8, y + 69 + i * 10); p.text(name, x + 80, y + 69 + i * 10); });
-    rule(110);
-    p.text('High score', x + 8, y + 116);
+    centred('1992', 54);
+    rule(67);
+    CREDITS.forEach(([job, name], i) => { p.text(job, x + 8, y + 73 + i * 10); p.text(name, x + 80, y + 73 + i * 10); });
+    rule(115);
+    p.text('High score', x + 8, y + 121);
     const best = this.highScore === undefined ? 'Not being saved' : this.highScore ? String(this.highScore) : 'None yet';
-    p.text(best, x + w - 8 - best.length * 8, y + 116);
-    rule(127);
-    centred('An unofficial remake', 133);
+    p.text(best, x + w - 8 - best.length * 8, y + 121);
+    rule(133);
   }
   drawPointer(p: Paint) {
     const { x, y, seen } = this.pointer;

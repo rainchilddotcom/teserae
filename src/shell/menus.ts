@@ -1,7 +1,7 @@
 // The desktop's four menus. This file says what is in them; desktop.ts shows them.
 
 /** Pages that open in a new tab. The game itself never goes online. */
-export const LINKS = { site: 'https://www.rainchild.com', source: 'https://github.com/rainchilddotcom/teserae' };
+export const LINKS = { site: 'https://www.rainchild.com', source: 'https://github.com/rainchilddotcom/teserae', atarimania: 'https://www.atarimania.com/games/atari-st-games-teserae-31175' };
 
 /** What the desktop can ask for. The machine carries them out. */
 export type Action = 'boot' | 'panel' | 'blog' | 'hidden' | 'crt' | 'modern' | '1992' | keyof typeof LINKS | undefined;

@@ -23,6 +23,10 @@ export class Paint {
     const x0 = Math.max(0, x), x1 = Math.min(WIDTH, x + w);
     for (let j = Math.max(0, y); j < Math.min(HEIGHT, y + h); j++) if (x1 > x0) this.out.fill(colour, j * WIDTH + x0, j * WIDTH + x1);
   }
+  /** A picture, leaving its see-through pixels alone. */
+  art({ w, pixels }: { w: number; pixels: Uint32Array }, x: number, y: number) {
+    pixels.forEach((colour, i) => { if (colour) this.rect(x + (i % w), y + Math.floor(i / w), 1, 1, colour); });
+  }
   /** A white box with a black outline. */
   box(x: number, y: number, w: number, h: number, inside = WHITE) {
     this.rect(x, y, w, h, BLACK);

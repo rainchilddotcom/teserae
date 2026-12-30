@@ -349,6 +349,7 @@ Each section has a short story, the original 68000 code, and the matching TypeSc
 
 - The article is `src/article/`. The build (`tools/article.mts`) cuts its listings from `disasm/code_disasm.asm` and from the real source, found by the text of their first and last lines, so neither can drift out of date. The 68000 listings use the original's own symbol names. If a listing cannot be found, the build fails. **[choice]**
 - Keep snippets to about 15 lines.
+- It follows the device's light or dark setting: a white flash in a dark room draws the wrong attention. **[choice]**
 
 ---
 
@@ -485,11 +486,13 @@ The page opens on a homage to the Atari ST's green desktop, with the floppy alre
   | Options | Control Panel... (8.7), Reset to modern, Reset to 1992 |
 
 - **`SCROLLER.TXT`:** the hidden file. It holds the game's whole scroll text, taken from the program's own data, with pauses of 8 or more spaces turned into paragraph breaks.
-- **About Rainchild:** who made the remake, that AI helped, and links to the site and source code. They open in a new tab, and only when clicked: the game itself never goes online.
+- **About Rainchild:** that this is an unofficial remake, who made it and why, that AI helped, and links to the site and source code. They open in a new tab, and only when clicked: the game itself never goes online.
 - **Resets:** "modern" restores the player defaults in 1.1. "1992" restores the original's behaviour, with the CRT look on, since that is what people had. Each says what it did. Neither touches the saved high score or the hidden files choice.
 - The disks and bin are decoration.
 - Draw the icons and lettering ourselves. Do not copy the ST's system font, artwork or the Atari logo. **[choice]**
-- **About box:** `Desk → About Teserae...` shows the credits and the saved high score, under a title drawn like the game's scroll text on its blue bar. The original shows the high score only in the title screen's text, about 80 seconds in, and ours still does.
+- **About box:** `Desk → About Teserae...` is only about the 1992 game: the credits, the saved high score, and a link to its page at Atarimania, since there is no official one. The original shows the high score only in the title screen's text, about 80 seconds in, and ours still does.
+- **Lettering [choice]:** use the original's own, from its data. The outlined letters always mean the game: the title screen's marble logo heads the page and, at half size, About Teserae; its T, redrawn small, is the program's icon. The browser tab has the same T in solid white on black, because an outline is unreadable that small. The scroll text's letters are for messages, so they head About Rainchild. Both boxes use the game's blue bar.
+- **Glint [choice]:** both marble logos outside the game glint as the title screen's does (8.5), using the same hidden pixels, colours 10 to 15. On the desktop it happens a second after the page appears, every 15 seconds, when the pointer reaches the heading, and when About Teserae opens. On the title screen the heading keeps time with the game. Never during play. For people who ask their device for less movement, only the last two on the desktop: when they point at the heading or open the box.
 - **Size and border:** the desktop, its windows and its pointer keep to 320 × 200, because only the game opens the lower border. Everything outside that is white, colour 0 on an ST desktop, including the picture's last 40 lines. With the CRT look off, the page shows only those 200 lines, and grows to 240 when the program starts. The pixels stay the same size.
 
 ### 8.7 The Control Panel (phase B)

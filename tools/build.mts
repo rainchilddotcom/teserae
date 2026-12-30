@@ -69,7 +69,7 @@ export function buildUnlisted(): string {
   };
   change('<head>', '<head>\n<meta name="robots" content="noindex, nofollow">\n<meta name="referrer" content="no-referrer">');
   change('  <a href="https://github.com/rainchilddotcom/teserae" target="_blank" rel="noopener">Source code on GitHub</a>\n', '');
-  change(", { text: 'Source code on GitHub', at: 135, does: 'source' }", '');
+  change(", { text: 'Source code on GitHub', at: 146, does: 'source' }", '');
   change("source: 'https://github.com/rainchilddotcom/teserae'", "source: ''");
   return page;
 }
