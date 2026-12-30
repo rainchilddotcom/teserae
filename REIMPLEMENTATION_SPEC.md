@@ -27,8 +27,8 @@ A browser version of Teserae (Atari ST, 1992) that plays, looks and sounds like 
 | ID | Toggle | Default | Original behaviour | The other setting |
 |---|---|---|---|---|
 | **F1** | Reset speed on new game | **On** | Off: `setlev` has no case for level 1, so dying on level 4 makes the next level 1 run at level 4 speed | On: every new game starts with mask `0x1f` |
-| **F2** | Double-chance L | **On** | On: shape 7 duplicates shape 1 | Off: seven shapes, equally likely |
-| **F3** | True random pieces | **Off** | Off: the ST's fixed 2,048-draw sequence | On: browser random numbers |
+| **F2** | Double-chance L | **Off** (chosen after playtesting) | On: shape 7 duplicates shape 1 | Off: seven shapes, equally likely |
+| **F3** | True random pieces | **On** (chosen after playtesting) | Off: the ST's fixed 2,048-draw sequence | On: browser random numbers |
 | **F4** | Rotate while moving | **On** | Off: tapping Space cancels a held direction | On: the held direction carries on |
 | **F5** | Music | **On** | On | Off: silent. The **M** key also switches it during play, on the title and while paused. The tune keeps its place in time while muted |
 | **F6** | Save high score | **On** | Off: forgotten on exit | On: kept in `localStorage` |
@@ -37,6 +37,7 @@ A browser version of Teserae (Atari ST, 1992) that plays, looks and sounds like 
 | **F9** | Help works on the title screen | **On** | Off: the title ignores Help, and only a game (including game over) can be left. Confirmed with the oracle | On: Help or Backspace also returns to the desktop from the title |
 | **F10** | Slower scroll text | **On** (chosen after comparing) | Off: 8 pixels a frame (400 a second), 12.5 letters a second | On: 4 pixels a frame, half the speed. One pass of the text takes about 18 minutes instead of 9. It can be switched in mid-game |
 | **F11** | Rotate off walls | **On** | Off: a piece with no room to turn does not turn | On: it is nudged sideways until it fits (1.1.1) |
+| **F12** | Credit the music on the title screen | **On** | Off: the title credits the code and graphics, not the music | On: types `MUSIC BY : MAD MAX` / `ATOMIX (CYBERMIND)` after them. The original text is not edited: the message is typed between bytes 270 and 271 of `introtex`. Lines are at most 19 characters, because column 19 never scrolls (8.3) |
 
 The keys are listed on the same panel, which the F1 *key* (not toggle F1 above) opens anywhere.
 
@@ -45,7 +46,7 @@ More may be added. Rules:
 - `core` takes these as plain options and never reads storage itself.
 - F8 and F9 belong to the shell and do not touch `core`. F8 must only ever change how the finished picture is shown. Draw our own bezel, with no Atari logo or name.
 - F8's side borders: the original opens only the **lower** border (it switches the sync register once a frame, never on each line), so the scroll text, wallpaper and logo stop at 320 pixels. But an ST fills its borders with **colour 0**, so the blue bar behind the scroller (10.3) carries on to both edges of the monitor. Everywhere else colour 0 is black. Below the last opened line, the border is colour 0 too.
-- With F1, F4, F7, F10 and F11 off, F2 on and F3 off, `core` must match the original exactly. The tests in section 11 always use those settings, whatever the player defaults are.
+- With F1, F4, F7, F10, F11 and F12 off, F2 on and F3 off, `core` must match the original exactly. The tests in section 11 always use those settings, whatever the player defaults are.
 
 #### 1.1.1 Rotate off walls (F11)
 

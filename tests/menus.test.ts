@@ -5,7 +5,7 @@ import { DIALOG_COLUMNS, RAINCHILD, scrollerText, wrap } from '../src/shell/desk
 import { Machine } from '../src/shell/machine.ts';
 import { ENTRY_HEIGHT, LINKS, MENUS, menuBox } from '../src/shell/menus.ts';
 import type { Settings } from '../src/shell/settings.ts';
-import { Memory, as1992, defaults } from '../src/shell/settings.ts';
+import { CHOICES, Memory, as1992, defaults } from '../src/shell/settings.ts';
 import { loadAssets } from '../tools/assets.mts';
 
 const README = readFileSync(new URL('../original/Read_me.txt', import.meta.url), 'latin1');
@@ -49,7 +49,7 @@ test('every menu entry does what it says', () => {
   pick(m, 'View', 'CRT monitor');
   assert.equal(m.memory.settings.crt, true);
   m.togglePanel();
-  m.click(150, 21 + 10 * 10);
+  m.click(150, 21 + CHOICES.findIndex((c) => c.id === 'crt') * 10);
   assert.equal(m.desktop.crt, false, 'and follows the Control Panel too');
   m.togglePanel();
 

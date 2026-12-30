@@ -12,7 +12,9 @@ export interface Options {
   offWalls: boolean;
   /** F10: the scroll text moves at half speed. */
   slowScroll: boolean;
+  /** F12: the title screen says whose music it is. */
+  creditMusic: boolean;
 }
 
 /** Exactly as in 1992. */
-export const ORIGINAL: Options = { resetSpeed: false, doubleL: true, dice: undefined, upRotates: false, offWalls: false, slowScroll: false };
+export const ORIGINAL: Options = { resetSpeed: false, doubleL: true, dice: undefined, upRotates: false, offWalls: false, slowScroll: false, creditMusic: false };

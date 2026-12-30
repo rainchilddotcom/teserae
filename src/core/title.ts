@@ -1,10 +1,18 @@
 // The title screen: typewriter text in the lower border, and a glint of light.
 import type { Assets } from './assets.ts';
+import type { Options } from './options.ts';
 import { GROUP, LINE, at, stampChar } from './screen.ts';
 import type { Screen } from './screen.ts';
 
 const HIGH_SCORE_AT = 302;
 const FIRST_LINE = 205;
+/**
+ * Toggle F12: a message that is not in the original, typed after its "CODE BY"
+ * and "GRAFIX BY". Only 19 columns scroll away, so no line can be longer. It ends
+ * the way theirs do: two pauses, then scroll.
+ */
+const CREDIT = Array.from(' MUSIC BY : MAD MAX\n\r ATOMIX (CYBERMIND)\v\v\f', (c) => c.charCodeAt(0));
+const CREDIT_AT = 271;
 
 export class Title {
   private readonly text: Uint8Array;
@@ -19,14 +27,18 @@ export class Title {
   /** 16 words are saved but 32 are put back, so the rest must read as 0. */
   private readonly under = new Uint16Array(32);
   private readonly assets: Assets;
+  private readonly options: Options;
+  /** How much of the credit has been typed. */
+  private credited = 0;
 
-  constructor(assets: Assets) {
+  constructor(assets: Assets, options: Options) {
     this.assets = assets;
+    this.options = options;
     this.text = assets.introText.slice();
   }
 
   enter(highScore: number) {
-    this.textAt = 0;
+    this.textAt = this.credited = 0;
     this.x = 0;
     this.y = FIRST_LINE;
     this.wait = 10;
@@ -66,9 +78,8 @@ export class Title {
     if (this.scrolling === 0) { this.x = 0; this.y = FIRST_LINE; }
   }
   private type(invis: Screen, visscrn: Screen) {
-    const code = this.text[this.textAt];
+    const code = this.next();
     if (code === 0) { this.textAt = 0; return; }
-    this.textAt++;
     if (code === 0x0a) { this.y += 17; if (this.y >= 240) this.y = 0; return; }
     if (code === 0x0d) { this.x = 0; return; }
     if (code === 0x0b) { this.wait = 50; return; }
@@ -77,6 +88,12 @@ export class Title {
     stampChar(visscrn, this.assets.smallFont, code, w);
     stampChar(invis, this.assets.smallFont, code, w);
     if (++this.x === 20) this.x = 0;
+  }
+  /** The next character. Once started, the credit finishes, even if it is switched off. */
+  private next(): number {
+    if (this.textAt === CREDIT_AT && this.credited < CREDIT.length && (this.options.creditMusic || this.credited > 0)) return CREDIT[this.credited++];
+    this.credited = 0;
+    return this.text[this.textAt++];
   }
   private drawCursor(visscrn: Screen) {
     const w = at(this.x * 16, this.y);

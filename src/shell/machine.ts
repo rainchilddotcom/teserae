@@ -62,6 +62,7 @@ export class Machine {
     this.options.upRotates = s.upRotates;
     this.options.offWalls = s.offWalls;
     this.options.slowScroll = s.slowScroll;
+    this.options.creditMusic = s.creditMusic;
     this.desktop.crt = s.crt;
   }
 

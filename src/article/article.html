@@ -7,12 +7,13 @@
 <h1>Notes on self-modifying code and other 1992 habits</h1>
 <p class="meta">Filed under: 68000, reverse engineering, TypeScript</p>
 
-<p>I have been porting a small Atari ST program from 1992 to TypeScript. The source is long gone, so the work starts from a disassembly. It is about 4,000 lines of 68000 code written by people who had 8 MHz, no memory protection and nobody to review their pull requests.</p>
-<p>The program is <i>Teserae</i>, a falling-blocks puzzle with a lot going on in the background. These are the parts I found most useful to think about. The listings come from the real binary, and the names in them are the authors' own, because the symbol table was left in the file.</p>
+<p>I have been porting a small Atari ST program from a 1992 binary to TypeScript. The source is long gone, so the work starts from a disassembly. It is about 4,000 lines of 68000 code written by people who had 8 MHz, no memory protection and nobody to review their pull requests.</p>
+<p>The program is <i>Teserae</i>, a falling-blocks puzzle with a lot going on in the background. These are the parts I found most fascinating to think about. The listings come from the real binary, and the names in them are the authors' own, because the symbol table was left in the file.</p>
 
 <nav aria-label="In this post">
   <b>In this post</b>
   <ol>
+    <li><a href="#why">Why this one</a></li>
     <li><a href="#program">The program and its authors</a></li>
     <li><a href="#speed">The speed that would not reset</a></li>
     <li><a href="#odds">Eight is easier than seven</a></li>
@@ -26,11 +27,17 @@
   </ol>
 </nav>
 
+<h2 id="why">Why this one</h2>
+<p>I have spent hundreds of hours playing this game, first on my dad's Atari ST, then on my own STE that I bought second-hand with money from my after-school job, and later on various emulators over the years. Even after three decades, it's still my favourite falling-block game, and the music is one of my favourite chiptunes of all time. With the epic drums and the soaring melodies, it's a sonic journey that takes me to a happy place.</p>
+<p>I am not certain exactly how I acquired it. I had a few issues of <i>ST Format</i>, on the occasions when begging my dad worked, and this was on one of their cover disks. Or I may have seen someone playing it at the local Atari swap meet and got a copy there. I'll have to go digging for possible 3.5" treasure in my parents' garage next time I make it back home.</p>
+<p>I also remember one of its bugs, and now, as a grown-up developer, I looked into it... and it turns out that I was right! It is the first of the technical parts, below.</p>
+
 <h2 id="program">The program and its authors</h2>
-<p>Teserae came out in 1992 and was passed around on public domain disks. Its authors called themselves The Albanian Sausage Corporation. I have found no sign that Albania, sausages or a corporation were involved.</p>
+<p>Teserae came out in 1992. Its title screen says it was written for <i>ST Format</i>, and it was also passed around on public domain disks. Its authors called themselves The Albanian Sausage Corporation. I have found no sign that Albania, sausages or a corporation were involved.</p>
 <p>The code was by Ste B and the graphics by Nick, also known as The Outrunner. The lettering in the scrolling message was by Spaz. Somebody called Croc takes over the keyboard part way through that message, mostly to be rude about Ste B.</p>
 <p>They described it as a cross between a demo and a standard game. Demos were programs written to show off, and this one shows off constantly: colours that change on every few lines, a wobbling logo, and a background designed to make you feel unwell. Underneath is a good puzzle with six levels. The author admitted to never getting past the fourth.</p>
-<p>I played it when it was new. I also remember one of its bugs, which is where the technical part of this post begins.</p>
+<p>The magazine introduced it on pages 6 and 7 of issue 38, in September 1992, and credited it to Stephen Bland, who is presumably Ste B. It called the game "a deceptively simple-looking slot-'em-down". By the second screenshot, the caption reads "now I'm being mocked by some impudent scrolling messages!"</p>
+<p>You can see <a href="https://www.stformat.com/stf38/index.html" target="_blank" rel="noopener">the issue at stformat.com</a>, or read the pages in <a href="https://www.atarimania.com/mags/pdf/atari-st-format-issue-038.pdf" target="_blank" rel="noopener">the full scan at Atarimania</a> (PDF, 221 MB).</p>
 
 <h2 id="speed">The speed that would not reset</h2>
 <p>A counter decides when things move. Each frame adds one to it and masks off the high bits, and when the result is zero, a row goes by. A smaller mask means a faster game. The obvious design keeps that mask in a variable. The authors kept it inside the instruction.</p>
@@ -73,7 +80,7 @@
 
 <h2 id="tune">Nine minutes in nine kilobytes</h2>
 <p>The music file is 9,520 bytes, including the code that plays it. The tune runs for 9 minutes and 20 seconds before it loops. There is no audio in it, only patterns, instruments and a list of what to play next.</p>
-<p>It turned out to be older than the program. It is <i>Atomix (Cybermind)</i> by Mad Max, and an archive of ST music dates it to 1990. I ran both copies side by side and they send identical instructions to the sound chip. The program thanks a good number of people in its scrolling message, but does not mention where the music came from.</p>
+<p>It turned out to be older than the program. It is <i>Atomix (Cybermind)</i> by Jochen Hippel, who wrote as Mad Max, and an archive of ST music dates it to 1990. I ran both copies side by side and they send identical instructions to the sound chip. The program thanks a good number of people in its scrolling message, but does not mention where the music came from.</p>
 
 <h2 id="backup">Always back up your source</h2>
 <p>That same message contains a short tragedy. Part way through writing it, one of the authors saved over his own source code for another project. There was a hurried drive to a friend's house for an uncompacted copy of the program, and an attempt to turn it back into source. After a while he gave up and rewrote it. His advice to readers is never to erase your own source code.</p>

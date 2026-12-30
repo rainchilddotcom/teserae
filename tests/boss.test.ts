@@ -14,7 +14,9 @@ const picture = (m: Machine) => Buffer.from(m.pixels.buffer).toString('latin1');
 function playing(frames = 0) {
   const items = new Map<string, string>();
   const store = { getItem: (k: string) => items.get(k) ?? null, setItem: (k: string, v: string) => { items.set(k, v); } };
-  const m = new Machine(assets, README, () => 1, new Memory(store));
+  const memory = new Memory(store);
+  memory.settings.trueRandom = false; // the ST's fixed order, so that games can be compared
+  const m = new Machine(assets, README, () => 1, memory);
   m.keyDown('Enter', false);
   run(m, 60);
   press(m, 'Space');

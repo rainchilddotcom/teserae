@@ -92,7 +92,7 @@ export class Game {
     this.wallpaper = new Wallpaper(assets);
     this.scroller = new Scroller(assets);
     this.logo = new Logo(assets);
-    this.title = new Title(assets);
+    this.title = new Title(assets, options);
     this.invis = newScreen();
     this.visscrn = newScreen();
     this.drawn = this.toErase = { screen: this.invis, at: 3 * GROUP };

@@ -7,13 +7,20 @@ import { Clock } from '../src/shell/clock.ts';
 import { wrap } from '../src/shell/desktop.ts';
 import { Keyboard } from '../src/shell/keys.ts';
 import { Machine } from '../src/shell/machine.ts';
+import { Memory } from '../src/shell/settings.ts';
 import { BLACK, WHITE } from '../src/shell/paint.ts';
 import { loadAssets } from '../tools/assets.mts';
 import { buildPage, buildUnlisted, passwordFiles } from '../tools/build.mts';
 
 const README = readFileSync(new URL('../original/Read_me.txt', import.meta.url), 'latin1');
 const assets = loadAssets();
-const machine = () => new Machine(assets, README, () => 1);
+/** The usual settings, but the ST's fixed order of pieces, so that games can be compared. */
+function fixed() {
+  const memory = new Memory();
+  memory.settings.trueRandom = false;
+  return memory;
+}
+const machine = () => new Machine(assets, README, () => 1, fixed());
 const run = (m: Machine, n: number) => { for (let i = 0; i < n; i++) m.frame(); };
 const isBlack = (m: Machine) => m.pixels.every((p) => p === BLACK);
 function booted() {
@@ -130,14 +137,14 @@ test('the readme fits its window with no words lost', () => {
 
 test('the built page is one self-contained file, and its game plays exactly like the source', () => {
   const page = buildPage();
-  assert.doesNotMatch(page, /<(img|iframe)|<link(?![^>]+href="data:)|<script[^>]+src=|https?:\/\/(?!www\.w3\.org\/2000\/svg|www\.rainchild\.com['"]|github\.com\/rainchilddotcom\/teserae['"])/);
+  assert.doesNotMatch(page, /<(img|iframe)|<link(?![^>]+href="data:)|<script[^>]+src=|https?:\/\/(?!www\.w3\.org\/2000\/svg|www\.rainchild\.com['"]|github\.com\/rainchilddotcom\/teserae['"]|www\.stformat\.com\/stf38\/|www\.atarimania\.com\/mags\/pdf\/)/);
   const code = page.split('<script type="module">')[1].split('</script>')[0];
   // Run everything but main.ts, which needs a browser.
   const library = code.slice(0, code.lastIndexOf('const module0 = '));
   const name = library.match(/const (module\d+) = \(\(\) => \{(?:(?!\n\}\)\(\);)[\s\S])*class Machine/)![1];
   const box = createContext({ Uint8Array, Uint16Array, Int16Array, Uint32Array });
   const Built = new Script(`${library}\n${name}.Machine`).runInContext(box) as typeof Machine;
-  const ours = machine(), theirs = new Built(assets, README, () => 1);
+  const ours = machine(), theirs = new Built(assets, README, () => 1, fixed());
   const script = ['Enter', '', 'Space', 'ArrowLeft', 'Space', 'ArrowDown', 'KeyP', 'KeyP', 'ArrowRight', 'Backspace'];
   for (const key of script) for (const m of [ours, theirs]) {
     if (key) m.keyDown(key, false);

@@ -46,14 +46,15 @@ Press F1 at any time, even in the middle of a game. Choices and the high score a
 | Setting | Normally | In 1992 |
 |---|---|---|
 | New game resets the speed | On | Off: a new game kept the last one's speed until level 2 |
-| One L is twice as likely | On | On |
-| Truly random pieces | Off | Off: a fixed sequence that repeats after 2,048 pieces |
+| One L is twice as likely | Off: every shape is equally likely | On |
+| Truly random pieces | On | Off: a fixed sequence that repeats after 2,048 pieces |
 | Rotate while moving | On | Off: rotating stopped a held direction |
 | Up arrow rotates | On | Off |
 | Rotate off walls | On | Off: a piece with no room to turn stayed as it was |
 | Save the high score | On | Off |
 | Backspace leaves the title | On | Off: only a game could be left |
 | Music | On | On |
+| Credit the music on the title | On | Off: nobody mentioned Mad Max |
 | Slower scroll text | On | Off: twice as fast |
 | CRT monitor | On | On: everyone had one |
 

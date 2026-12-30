@@ -8,10 +8,10 @@ import type { Settings } from './settings.ts';
 /** Fits the desktop's 200 lines. */
 const BOX = { x: 12, y: 2, w: 296, h: 196 };
 const ROWS_AT = BOX.y + 15, ROW = 10;
-const KEYS_AT = ROWS_AT + CHOICES.length * ROW + 5;
+const KEYS_AT = ROWS_AT + CHOICES.length * ROW + 4;
 const KEYS: [string, string][] = [
-  ['Arrows', 'Move, or drop faster'], ['Space', 'Rotate, or start a game'], ['P', 'Pause'],
-  ['M', 'Music on or off'], ['Backspace', 'Leave the game'], ['Escape', 'Boss key'], ['F1', 'Open or close this panel'],
+  ['Arrows', 'Move, or drop faster'], ['Space', 'Rotate, or start a game'], ['P or M', 'Pause, or switch music'],
+  ['Backspace', 'Leave the game'], ['Escape', 'Boss key'], ['F1', 'Open or close this panel'],
 ];
 
 export type PanelAction = keyof Settings | 'close' | undefined;

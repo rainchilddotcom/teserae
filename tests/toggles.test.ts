@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { Game, KEY } from '../src/core/game.ts';
+import { newScreen, stampChar } from '../src/core/screen.ts';
 import { ORIGINAL } from '../src/core/options.ts';
 import type { Options } from '../src/core/options.ts';
 import { Machine } from '../src/shell/machine.ts';
@@ -29,7 +30,8 @@ class Store {
 }
 function onTitle(change: Partial<Settings> = {}, store = new Store()) {
   const m = new Machine(assets, README, () => 1, new Memory(store));
-  for (const [id, value] of Object.entries(change)) if (m.memory.settings[id as keyof Settings] !== value) m.memory.toggle(id as keyof Settings);
+  // Unless a test says otherwise, the ST's fixed order of pieces, so that games can be compared.
+  for (const [id, value] of Object.entries({ trueRandom: false, ...change })) if (m.memory.settings[id as keyof Settings] !== value) m.memory.toggle(id as keyof Settings);
   m.togglePanel(); m.togglePanel();
   // Settings reach the game through the panel, so go through it here too.
   const back = m.memory.settings.music;
@@ -95,6 +97,18 @@ test('F3, true random: pieces come from the browser instead of the ST\'s sequenc
   for (const shape of [1, 4, 1]) { again(g); assert.equal(shapeOf(g), shape); }
   i = 1;
   assert.equal(shapeOf(core({ dice: () => rolls[i++ % rolls.length], doubleL: false })), 4, 'the second L is drawn again');
+});
+
+test('F3, true random: a new player gets the browser\'s numbers, and the 1992 settings never ask for them', () => {
+  const real = Math.random;
+  let asked = 0;
+  Math.random = () => { asked++; return real(); };
+  try {
+    playing(as1992());
+    assert.equal(asked, 0);
+    playing(defaults());
+    assert.ok(asked > 0);
+  } finally { Math.random = real; }
 });
 
 test('F4, rotate while moving: a held direction carries on through a rotation', () => {
@@ -283,6 +297,33 @@ test('F10, slower scroll text: half the speed, the same text, and it can change 
   for (let i = 0; i < 100; i++) both(1, 1);
 });
 
+test('F12, music credit: one extra message on the title, and the original ones are unchanged', () => {
+  /** The bottom of the title screen with two lines typed on it. */
+  const page = (...lines: string[]) => {
+    const s = newScreen();
+    lines.forEach((line, i) => [...line].forEach((c, x) => stampChar(s, assets.smallFont, c.charCodeAt(0), (205 + i * 17) * 80 + x * 4)));
+    return String(bottom(s));
+  };
+  const bottom = (s: Uint16Array) => Array.from(s.subarray(205 * 80, 238 * 80)).filter((_, i) => !(i & 3));
+  const credit = page(' MUSIC BY : MAD MAX', ' ATOMIX (CYBERMIND)');
+  const theirs = [page(' CODE BY   : STE B', ' GRAFIX BY : NICK'), page('   CURRENT HIGH', '  SCORE :   4321'), page('    WRITTEN FOR', '     ST FORMAT')];
+  const seen = (options: Options, change = () => {}) => {
+    const g = new Game(assets, 1, options, 4321), pages: string[] = [];
+    for (let i = 0; i < 12000; i++) {
+      g.frame(0);
+      const now = String(bottom(g.invis));
+      if ([credit, ...theirs].includes(now) && pages.at(-1) !== now) pages.push(now);
+      if (now === page(' MUSIC')) change();
+    }
+    return pages.slice(0, 8);
+  };
+  const [who, score, format] = theirs, round = [who, credit, score, format];
+  assert.ok(seen({ ...ORIGINAL, creditMusic: true }).join('|').startsWith([...round, ...round.slice(0, 2)].join('|')), 'every time round');
+  assert.ok(seen(ORIGINAL).join('|').startsWith([...theirs, ...theirs.slice(0, 1)].join('|')));
+  const options = { ...ORIGINAL, creditMusic: true };
+  assert.ok(seen(options, () => { options.creditMusic = false; }).join('|').startsWith([...round, ...theirs.slice(0, 2)].join('|')), 'switched off half way, it finishes once');
+});
+
 /** A piece in play, in the middle of an empty well unless told otherwise. */
 function piece(offWalls: boolean, shape: number, turns = 0, walls: string[] = []) {
   const g = core({ offWalls }), turn = () => g.frame(0, true);
@@ -390,9 +431,9 @@ test('the Control Panel: opens anywhere with F1, freezes the game, and every row
 test('settings are remembered, and bad or missing storage does no harm', () => {
   const store = new Store(), a = new Memory(store);
   assert.deepEqual(a.settings, defaults());
-  a.toggle('trueRandom');
+  a.toggle('music');
   a.toggle('crt');
-  assert.deepEqual(new Memory(store).settings, { ...defaults(), trueRandom: true, crt: false });
+  assert.deepEqual(new Memory(store).settings, { ...defaults(), music: false, crt: false });
   for (const junk of ['{', 'null', '7', '[]', '{"crt":"no","extra":true}']) {
     store.setItem('teserae.settings', junk);
     assert.deepEqual(new Memory(store).settings, defaults());
@@ -405,6 +446,12 @@ test('settings are remembered, and bad or missing storage does no harm', () => {
   broken.toggle('music');
   broken.offerScore(10);
   assert.equal(broken.settings.music, false);
+});
+
+test('modern pieces are evenly random, and 1992 pieces are the original\'s', () => {
+  assert.deepEqual([defaults().trueRandom, defaults().doubleL], [true, false]);
+  assert.deepEqual([as1992().trueRandom, as1992().doubleL], [false, true]);
+  shares({ dice: Math.random, doubleL: false }, 8000).forEach((n, i) => assert.ok(Math.abs(n - 1 / 7) < 0.03, `${i}: ${n}`));
 });
 
 test('with the 1992 settings, the finished game is the original: the machine matches a bare core', () => {
