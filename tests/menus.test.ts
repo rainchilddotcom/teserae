@@ -51,7 +51,7 @@ test('every menu entry does what it says', () => {
   pick(m, 'View', 'CRT monitor');
   assert.equal(m.memory.settings.crt, true);
   m.togglePanel();
-  m.click(150, 21 + CHOICES.findIndex((c) => c.id === 'crt') * 10);
+  m.click(250, 37 + (CHOICES.findIndex((c) => c.id === 'crt') - 7) * 13); // in the right column
   assert.equal(m.desktop.crt, false, 'and follows the Control Panel too');
   m.togglePanel();
 

@@ -8,11 +8,18 @@ import type { Settings } from './settings.ts';
 
 /** Fits the desktop's 200 lines. */
 const BOX = { x: 12, y: 2, w: 296, h: 196 };
-const ROWS_AT = BOX.y + 15, ROW = 10;
-const KEYS_AT = ROWS_AT + CHOICES.length * ROW + 4;
-const KEYS: [string, string][] = [
-  ['Arrows', 'Move, or drop faster'], ['Space', 'Rotate, or start a game'], ['P or M', 'Pause, or switch music'],
-  ['Backspace', 'Leave   Escape Boss key'], // two keys on one line, or the list would not fit
+/** Two columns: the first half of the settings, then the rest. */
+const HALF = BOX.w / 2, DEEP = CHOICES.length / 2, HEADINGS = ['Play', 'Extras'];
+const ROWS_AT = BOX.y + 29, ROW = 13;
+const KEYS_AT = ROWS_AT + DEEP * ROW + 9, KEY_ROW = 14;
+const LEFT = ['...#....', '..##....', '.#######', '..##....', '...#....'];
+const RIGHT = LEFT.map((row) => [...row].reverse().join(''));
+const DOWN = ['...#...', '...#...', '...#...', '#######', '.#####.', '..###..', '...#...'];
+const UP = [...DOWN].reverse();
+/** Each half of the keys: the key, or drawings of arrows, and what it does. */
+const KEYS: { key?: string; arrows?: string[][]; does: string }[][] = [
+  [{ arrows: [LEFT, RIGHT], does: 'Move' }, { arrows: [DOWN], does: 'Drop' }, { key: 'P', does: 'Pause' }, { key: 'Backspace', does: 'Exit' }],
+  [{ key: 'Space', does: 'Start' }, { key: 'Space', does: 'Rotate' }, { key: 'M', does: 'Music' }, { key: 'Escape', does: 'Boss key' }],
 ];
 
 export type PanelAction = keyof Settings | 'close' | undefined;
@@ -37,24 +44,29 @@ export class Panel {
     if (x < BOX.x || x >= BOX.x + BOX.w || y < BOX.y || y >= BOX.y + BOX.h) return 'close';
     if (y < BOX.y + 12) return x < BOX.x + 12 ? 'close' : undefined;
     const row = Math.floor((y - ROWS_AT) / ROW);
-    if (row < 0 || row >= CHOICES.length) return undefined;
-    this.selected = row;
-    return CHOICES[row].id;
+    if (row < 0 || row >= DEEP) return undefined;
+    this.selected = row + (x < BOX.x + HALF ? 0 : DEEP);
+    return CHOICES[this.selected].id;
   }
 
   draw(p: Paint, s: Settings) {
     p.window(BOX, 'Control Panel (F1)');
+    HEADINGS.forEach((heading, side) => p.text(heading, BOX.x + side * HALF + 5, BOX.y + 17));
     CHOICES.forEach((c, i) => {
-      const y = ROWS_AT + i * ROW, on = i === this.selected;
-      if (on) p.rect(BOX.x + 4, y, BOX.w - 8, ROW, BLACK);
-      p.box(BOX.x + 9, y, 9, 9);
-      if (s[c.id]) p.sprite(['#...#', '##.##', '.###.', '##.##', '#...#'], BOX.x + 11, y + 2, { '#': BLACK });
-      p.text(c.label, BOX.x + 24, y + 1, on ? WHITE : BLACK);
+      const x = BOX.x + (i < DEEP ? 0 : HALF), y = ROWS_AT + (i % DEEP) * ROW, on = i === this.selected;
+      if (on) p.rect(x + 2, y, HALF - 3, ROW, BLACK);
+      p.box(x + 5, y + 2, 9, 9);
+      if (s[c.id]) p.sprite(['#...#', '##.##', '.###.', '##.##', '#...#'], x + 7, y + 4, { '#': BLACK });
+      p.text(c.label, x + 18, y + 3, on ? WHITE : BLACK);
     });
-    p.rect(BOX.x, KEYS_AT - 3, BOX.w, 1, BLACK);
-    KEYS.forEach(([key, does], i) => {
-      p.text(key, BOX.x + 8, KEYS_AT + i * 9);
-      p.text(does, BOX.x + 96, KEYS_AT + i * 9);
-    });
+    p.rect(BOX.x + HALF, BOX.y + 12, 1, KEYS_AT - 6 - BOX.y - 12, BLACK);
+    p.rect(BOX.x, KEYS_AT - 6, BOX.w, 1, BLACK);
+    KEYS.forEach((half, side) => half.forEach(({ key, arrows, does }, i) => {
+      const x = BOX.x + side * HALF + 5, y = KEYS_AT + i * KEY_ROW;
+      if (key) p.text(key, x, y);
+      arrows?.forEach((arrow, n) => p.sprite(arrow, x + 1 + n * 12, y + (arrow.length < 7 ? 1 : 0), { '#': BLACK }));
+      if (does === 'Rotate' && s.upRotates) p.sprite(UP, x + 46, y, { '#': BLACK }); // Up never starts a game
+      p.text(does, x + (side ? 64 : 80), y);
+    }));
   }
 }

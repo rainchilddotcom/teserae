@@ -32,7 +32,7 @@ The core reproduces the original's gameplay exactly, bugs included. Everything e
 | `saveHighScore` | Save high score | **On** | Off: forgotten on exit | On: kept in `localStorage` |
 | `upRotates` | Up arrow rotates | **On** | Off: only Space rotates | On: Up also rotates, for one-handed play. It must not start a game |
 | `crt` | CRT monitor look | **On** | Off: plain square pixels | On: a CRT pixel overlay, the ST's overscan border on every side, and a physical monitor bezel around it |
-| `exitOnTitle` | Help or Backspace leaves the title screen | **On** | Off: the title ignores Help, and only a game (including game over) can be left. Confirmed with the oracle | On: Help or Backspace also returns to the desktop from the title |
+| `exitOnTitle` | Exit from the title screen with Help or Backspace | **On** | Off: the title ignores Help, and only a game (including game over) can be exited. Confirmed with the oracle | On: Help or Backspace also returns to the desktop from the title |
 | `slowScroll` | Slower scroll text | **On** (chosen after comparing) | Off: 8 pixels a frame (400 a second), 12.5 letters a second | On: 4 pixels a frame, half the speed. One pass of the text takes about 18 minutes instead of 9. It can be switched in mid-game |
 | `offWalls` | Rotate off walls | **On** | Off: a piece with no room to turn does not turn | On: it is nudged sideways until it fits (1.1.1) |
 | `clockwise` | Rotate clockwise | **Off** | Off: pieces turn counter-clockwise | On: they turn clockwise, whichever key or button is used |
@@ -501,7 +501,9 @@ One panel shows every toggle from 1.1 and lists the keys.
 
 - **Opening:** the F1 key, on the desktop, the title and in a game, or `Options → Control Panel...`. F1, the close box or a click outside closes it. The page stops the browser opening its own help. It does not open while booting.
 - **In a game:** the game freezes behind it and carries on when it closes; held keys are forgotten. The music plays on, so its toggle can be heard. A game paused with P stays paused.
-- **Changing:** Up and Down select, Space or Enter changes, or click a row. Changes apply and are saved at once.
+- **Layout:** two columns of seven settings, play on the left and the rest on the right, with the keys below, also in two columns. Labels have at most 16 letters on the left and 15 on the right. The Up arrow is listed beside Rotate only while `upRotates` is on, and never beside Start. **[choice]**
+- **Wording:** Backspace is always "Exit", because the original's title screen says `HELP TO EXIT`.
+- **Changing:** Up and Down select, going down the left column and then the right, Space or Enter changes, or click a row. Changes apply and are saved at once.
 - **Escape is still the boss key**, and returns to the open panel. Closing the panel instead would put the game back on screen just when it should vanish. **[choice]**
 - The selected setting is also announced to screen readers.
 
@@ -516,7 +518,7 @@ Storage: `teserae.settings` (JSON) and `teserae.highscore`. Missing, damaged or 
 ### 8.8 The touch pad (new) **[choice]**
 
 - It appears on devices whose main pointer is a finger, or at the first touch, and goes away when a real key is pressed. It shows during the title and play, and in the Control Panel. The desktop is used by tapping.
-- **Buttons:** left, right, down and a large Turn. Smaller ones: Pause, Settings, Boss and music on or off. Leave ends the game at once, so it shows only on the title, when paused, and at game over. Tapping the picture also starts a game from the title and continues after game over.
+- **Buttons:** left, right, down and a large Turn. Smaller ones: Pause, Settings, Boss and music on or off. Exit ends the game at once, so it shows only on the title, when paused, and at game over. Tapping the picture also starts a game from the title and continues after game over.
 - **Layout:** under the picture, or on both sides of it, whichever leaves the picture larger. There the monitor's case and the unused borders are left out, so the 320 × 240 picture fills the space.
 - **Sideways and full screen:** upright was tried on a real phone and felt bad, while sideways felt very good. So on phones, starting the game goes to full screen, which hides the address bar, and locks the screen sideways. Leaving the game undoes both, and so does the boss page, which should look like any other page. If the player leaves full screen by hand, do not insist until the next start. Phones also end the full screen when you visit another app; that is not by hand, so the next tap after coming back asks for it again. iPhones allow neither, so an upright phone shows a line suggesting to turn it.
 - **Epilepsy warning:** the introduction warns of flashing colours and moving patterns, above the words that say how to start. It must be visible before the game is started, at every window size and with any settings. During play, more than a quarter of the picture often flashes over three times a second.
@@ -527,7 +529,7 @@ Storage: `teserae.settings` (JSON) and `teserae.highscore`. Missing, damaged or 
 - **The phone's Back button** closes the boss page instead of leaving the site.
 - **Shared links:** the web copy has a title, a description and a 1200 × 630 picture of the title screen, drawn by the game during the build, for chat programs to show. They need its full address, `SITE` in `tools/install.mts`, which is its permanent home on GitHub Pages.
 - **Version:** the About Rainchild box shows the version from `package.json`, in the corner beside OK. A release is refused if its tag says anything else.
-- **In the Control Panel,** whose lines are too thin for fingers, left and right become up and down, and Turn becomes Change.
+- **In the Control Panel,** whose lines are too thin for fingers, left and right become up and down, and Turn becomes Change. Otherwise the arrow on Turn points the way pieces turn, following `clockwise`.
 - **It sends ordinary key presses,** so both settings and the original's quirks apply as on a keyboard. A thumb can slide between the arrows. The game only hears the last key to change, so the old key must be released before the new one is pressed. A tap lasts at least 50 ms, or the game, which looks 50 times a second, could miss it.
 
 ### 8.9 Help for newcomers (new) **[choice]**

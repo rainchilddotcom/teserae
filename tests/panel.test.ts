@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { textWidth } from '../src/shell/paint.ts';
-import { CHOICES } from '../src/shell/settings.ts';
+import { Panel } from '../src/shell/panel.ts';
+import { CHOICES, defaults } from '../src/shell/settings.ts';
+import type { Settings } from '../src/shell/settings.ts';
 import { newMachine, playing, run } from './helpers.ts';
 
 test('the Control Panel: opens anywhere with F1, freezes the game, and every row works by key and mouse', () => {
@@ -18,7 +20,7 @@ test('the Control Panel: opens anywhere with F1, freezes the game, and every row
     m.keyDown('Space', false);
     m.keyDown('Space', true);
     assert.equal(m.memory.settings[id], !was, id);
-    m.click(150, 21 + i * 10);
+    m.click(i < 7 ? 100 : 250, 37 + (i % 7) * 13); // two columns of seven
     assert.equal(m.memory.settings[id], was, id);
     m.keyDown('ArrowDown', false);
   });
@@ -63,4 +65,37 @@ test('the Control Panel: no line of text reaches its right edge', () => {
   m.panel.draw(p as never, m.memory.settings);
   assert.ok(ends.length > CHOICES.length);
   for (const [end, t] of ends) assert.ok(end <= edge - 8, `"${t}" ends at ${end}, and the panel at ${edge}`);
+});
+
+/** Everything the panel draws, with these settings. */
+function drawn(s: Settings) {
+  const texts: { t: string; x: number; y: number }[] = [], sprites: { rows: string; x: number; y: number }[] = [], lines: { x: number; w: number; h: number }[] = [];
+  const p = { window() {}, box() {}, rect(x: number, _y: number, w: number, h: number) { lines.push({ x, w, h }); }, sprite(rows: string[], x: number, y: number) { sprites.push({ rows: rows.join(), x, y }); }, text(t: string, x: number, y: number) { texts.push({ t, x, y }); } };
+  new Panel().draw(p as never, s);
+  return { texts, sprites, divider: lines.find((l) => l.w === 1 && l.h > 100)!.x };
+}
+
+test('the Control Panel: nothing in the left column reaches the line down the middle', () => {
+  const { texts, divider } = drawn(defaults());
+  for (const { t, x } of texts) assert.ok(x > divider || x + textWidth(t) <= divider, `"${t}" crosses it`);
+  assert.deepEqual([texts.some(({ x }) => x < divider), texts.some(({ x }) => x > divider)], [true, true]);
+});
+
+test('the Control Panel: clicks on the headings, the gaps and the keys change nothing', () => {
+  const m = newMachine(), before = { ...m.memory.settings };
+  m.keyDown('F1', false);
+  for (const x of [40, 100, 200, 290]) for (const y of [16, 24, 128, 140, 180, 195]) m.click(x, y);
+  assert.deepEqual(m.memory.settings, before);
+  assert.ok(m.panelOpen);
+});
+
+test('the Control Panel: Up is listed beside Rotate, but only while it rotates, and never beside Start', () => {
+  const on = drawn({ ...defaults(), upRotates: true }), off = drawn({ ...defaults(), upRotates: false });
+  const line = (what: string) => on.texts.find(({ t }) => t === what)!.y;
+  // Below the settings, the drawings are all arrows.
+  const arrows = (d: typeof on) => d.sprites.filter(({ y }) => y >= line('Move') - 2);
+  assert.equal(arrows(on).length, arrows(off).length + 1);
+  const up = arrows(on).find((a) => !arrows(off).some((b) => b.rows === a.rows))!;
+  assert.ok(Math.abs(up.y - line('Rotate')) < 3 && up.x > on.divider);
+  assert.notEqual(line('Start'), line('Rotate'));
 });
