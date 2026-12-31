@@ -128,12 +128,15 @@ describe('npm run release', { concurrency: true }, () => {
 
   test('GitHub publishes a merged release once, and nothing else', (t) => {
     const { git, here } = project(t);
+    assert.match(workflow, /\n  push:\n    branches: \[main, 'hotfix-\*'\]\n    paths: \[RELEASE\.md\]\n/, 'other merges do not even start it');
     // The step itself, run as GitHub would.
     const step = workflow.match(/run: \|\n((?: {10}.*\n)+)/)![1].replace(/^ {10}/gm, '');
     assert.match(step, /GITHUB_OUTPUT/);
+    writeFileSync(join(here, 'step.sh'), step);
     const found = () => {
       writeFileSync(join(here, 'output'), '');
-      execFileSync('bash', ['-e', '-o', 'pipefail', '-c', step], { cwd: here, env: { ...process.env, GITHUB_OUTPUT: 'output' }, stdio: ['ignore', 'ignore', 'pipe'] });
+      // Through Git, which has a bash of its own on Windows. The one Windows finds may be for Linux.
+      execFileSync('git', ['-c', 'alias.step=!bash -e -o pipefail step.sh', 'step'], { cwd: here, env: { ...process.env, GITHUB_OUTPUT: 'output' }, stdio: ['ignore', 'ignore', 'pipe'] });
       return readFileSync(join(here, 'output'), 'utf8').trim();
     };
     const set = (version: string, first: string) => {

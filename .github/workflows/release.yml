@@ -1,10 +1,11 @@
 # Merging a release pull request tests that version, puts it on GitHub Pages, tags it and
-# offers it as a download. RELEASING.md says how to make one. Anything else that reaches
-# main stops at the first job.
+# offers it as a download. RELEASING.md says how to make one. It only starts when RELEASE.md
+# changes, and stops at the first job if that version is out already.
 name: Release
 on:
   push:
     branches: [main, 'hotfix-*']
+    paths: [RELEASE.md]
 
 permissions:
   contents: read
