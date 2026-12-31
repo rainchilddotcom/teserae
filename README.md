@@ -123,8 +123,8 @@ npm run build      # write dist/teserae.html, and dist/web/ to put on a website
 npm test           # run every test, about 20 seconds; one of them uses Chrome or Edge, if you have it
 npm run types      # check the types; the first time, this downloads the TypeScript compiler
 npm run notes      # redraw the sticky notes, after changing their words in tools/notes.mts (Windows only)
-npm run tokens     # bring the story page's chart of AI tokens up to date, before each commit (tools/tokens.mts says how)
-npm run release    # publish a new version (RELEASING.md says what to do first)
+npm run tokens     # bring the story page's chart of AI tokens up to date, for each pull request (tools/tokens.mts says how)
+npm run release    # prepare a new version, to publish by merging it (RELEASING.md says how)
 npm run capture    # play the original and save its screenshots to captures/
 ```
 

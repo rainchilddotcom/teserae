@@ -540,7 +540,7 @@ Storage: `teserae.settings` (JSON) and `teserae.highscore`. Missing, damaged or 
 - **A tiny buzz** (1 ms, the shortest a page can ask for; 20 was far too strong on a real phone) answers each press in Chrome on Android. Firefox and iPhones do not let pages vibrate. A page cannot read the phone's haptics preference, but silent mode, Do Not Disturb and the vibration settings can stop it, so it has no setting here. The buttons take each touch before Chrome can call it a long press, because Chrome adds a bump of its own to those.
 - **The phone's Back button** closes the boss page instead of leaving the site.
 - **Shared links:** the web copy has a title, a description and a 1200 × 630 picture of the title screen, drawn by the game during the build, for chat programs to show. They need its full address, `SITE` in `tools/install.mts`, which is its permanent home on GitHub Pages.
-- **Version:** the About Rainchild box shows the version from `package.json`, in the corner beside OK. A release is refused if its tag says anything else.
+- **Version:** the About Rainchild box shows the version from `package.json`, in the corner beside OK. A release is tagged with the same number.
 - **In the Control Panel,** whose lines are too thin for fingers, left and right become up and down, and the large button becomes Change. In a game, its arrow points the way pieces turn, following `clockwise`.
 - **It sends ordinary key presses,** so both settings and the original's quirks apply as on a keyboard. A thumb can slide between the arrows. The game only hears the last key to change, so the old key must be released before the new one is pressed. A tap lasts at least 50 ms, or the game, which looks 50 times a second, could miss it.
 
