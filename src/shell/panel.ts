@@ -6,8 +6,8 @@ import { isEnter } from './keys.ts';
 import { CHOICES } from './settings.ts';
 import type { Settings } from './settings.ts';
 
-/** Fits the desktop's 200 lines. */
-const BOX = { x: 12, y: 2, w: 296, h: 196 };
+/** In the middle of the desktop, below its menu bar. */
+const BOX = { x: 12, y: 13, w: 296, h: 184 };
 /** Two columns: the first half of the settings, then the rest. */
 const HALF = BOX.w / 2, DEEP = CHOICES.length / 2, HEADINGS = ['Play', 'Extras'];
 const ROWS_AT = BOX.y + 29, ROW = 13;
@@ -19,7 +19,7 @@ const UP = [...DOWN].reverse();
 /** Each half of the keys: the key, or drawings of arrows, and what it does. */
 const KEYS: { key?: string; arrows?: string[][]; does: string }[][] = [
   [{ arrows: [LEFT, RIGHT], does: 'Move' }, { arrows: [DOWN], does: 'Drop' }, { key: 'P', does: 'Pause' }, { key: 'Backspace', does: 'Exit' }],
-  [{ key: 'Space', does: 'Start' }, { key: 'Space', does: 'Rotate' }, { key: 'M', does: 'Music' }, { key: 'Escape', does: 'Boss key' }],
+  [{ key: 'Space', does: 'Play' }, { key: 'Space', does: 'Rotate' }, { key: 'M', does: 'Music' }, { key: 'Escape', does: 'Boss key' }],
 ];
 
 export type PanelAction = keyof Settings | 'close' | undefined;

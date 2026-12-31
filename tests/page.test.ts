@@ -63,7 +63,7 @@ test('the page opens in a browser, its links work from the keyboard, and the gam
   assert.deepEqual(browser.errors, []);
 });
 
-test('the touch pad: the arrow on Turn points the way pieces turn', { skip: !BROWSER && !process.env.CI && 'no Chrome or Edge found' }, async (t) => {
+test('the touch pad: the big button says and draws what it does, and its arrow points the way pieces turn', { skip: !BROWSER && !process.env.CI && 'no Chrome or Edge found' }, async (t) => {
   assert.ok(BROWSER, 'no Chrome or Edge found');
   const folder = mkdtempSync(join(tmpdir(), 'teserae-page-')), file = join(folder, 'teserae.html');
   t.after(() => rmSync(folder, { recursive: true, force: true }));
@@ -77,12 +77,25 @@ test('the touch pad: the arrow on Turn points the way pieces turn', { skip: !BRO
   await browser.ask(`document.body.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true })); document.getElementById('options').click()`);
   await until('the pad', () => browser.ask(`document.getElementById('turn').checkVisibility()`));
   const tap = (key: string) => browser.ask(`document.querySelector('#pad [data-key=${key}]').click()`);
-  const points = (transform: string) => until(`an arrow drawn with ${transform}`, () => browser.ask(`getComputedStyle(document.querySelector('#turn svg')).transform === '${transform}'`));
-  await points('none');
+  /** Wait for these words on the big button, with this drawing: which one, and whether it is mirrored. */
+  const shows = (words: string, icon: string, mirrored = false) => until(`${words}, ${icon}, ${mirrored}`, () => browser.ask(`(() => {
+    const [icon] = document.querySelectorAll('#turn svg').values().filter((s) => s.checkVisibility());
+    return document.querySelector('#turn span').textContent === '${words}' && icon.dataset.icon === '${icon}' && (getComputedStyle(icon).transform === 'matrix(-1, 0, 0, 1, 0, 0)') === ${mirrored};
+  })()`));
+  const settings = () => browser.ask(`document.querySelector('#pad [data-tap=F1]').click()`);
+  await shows('Change', 'change');
   for (let i = CHOICES.findIndex((c) => c.id === 'clockwise'); i > 0; i--) await tap('ArrowRight');
+  await settings();
+  await browser.ask(`document.getElementById('run').click()`);
+  await shows('Play', 'play');
+  await new Promise((done) => setTimeout(done, 500)); // the black between scenes
   await tap('Space');
-  await points('matrix(-1, 0, 0, 1, 0, 0)'); // as in a mirror
+  await shows('Rotate', 'rotate');
+  await settings();
+  await shows('Change', 'change');
   await tap('Space');
-  await points('none');
+  await shows('Change', 'change');
+  await settings();
+  await shows('Rotate', 'rotate', true); // as in a mirror
   assert.deepEqual(browser.errors, []);
 });

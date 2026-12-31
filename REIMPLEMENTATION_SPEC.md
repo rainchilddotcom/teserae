@@ -61,6 +61,18 @@ More may be added. Rules:
 - The build produces one self-contained HTML file with the assets embedded.
 - Current Chrome, Edge, Firefox and Safari, on computers and phones. Safari and iPhones have not been tried yet.
 
+### 1.3 Wording **[choice]**
+
+Before naming anything a player will read, such as a button, a key or a setting, look for the original's own word and use that one everywhere. There are three places to look: its readme (`original/Read_me.txt`), its title screen's text, and its scroll text (`SCROLLER.TXT` on the desktop). If none of them has a word for it, choose a plain one and keep to it.
+
+| Word | Not | Where it comes from |
+|---|---|---|
+| Play | Start | Title screen: `PRESS SPACE TO PLAY` |
+| Pause | | Title screen: `P TO PAUSE` |
+| Exit | Leave, Quit | Title screen: `HELP TO EXIT` |
+| Rotate, Move | Turn | Readme: "you can rotate and move these shapes" |
+| Try again | Continue | Readme: "lets you press space and try again" |
+
 ---
 
 ## 2. Architecture
@@ -501,8 +513,8 @@ One panel shows every toggle from 1.1 and lists the keys.
 
 - **Opening:** the F1 key, on the desktop, the title and in a game, or `Options → Control Panel...`. F1, the close box or a click outside closes it. The page stops the browser opening its own help. It does not open while booting.
 - **In a game:** the game freezes behind it and carries on when it closes; held keys are forgotten. The music plays on, so its toggle can be heard. A game paused with P stays paused.
-- **Layout:** two columns of seven settings, play on the left and the rest on the right, with the keys below, also in two columns. Labels have at most 16 letters on the left and 15 on the right. The Up arrow is listed beside Rotate only while `upRotates` is on, and never beside Start. **[choice]**
-- **Wording:** Backspace is always "Exit", because the original's title screen says `HELP TO EXIT`.
+- **Layout:** two columns of seven settings, play on the left and the rest on the right, with the keys below, also in two columns. Labels have at most 16 letters on the left and 15 on the right. The Up arrow is listed beside Rotate only while `upRotates` is on, and never beside Play. **[choice]**
+- **Wording:** as in 1.3.
 - **Changing:** Up and Down select, going down the left column and then the right, Space or Enter changes, or click a row. Changes apply and are saved at once.
 - **Escape is still the boss key**, and returns to the open panel. Closing the panel instead would put the game back on screen just when it should vanish. **[choice]**
 - The selected setting is also announced to screen readers.
@@ -518,18 +530,18 @@ Storage: `teserae.settings` (JSON) and `teserae.highscore`. Missing, damaged or 
 ### 8.8 The touch pad (new) **[choice]**
 
 - It appears on devices whose main pointer is a finger, or at the first touch, and goes away when a real key is pressed. It shows during the title and play, and in the Control Panel. The desktop is used by tapping.
-- **Buttons:** left, right, down and a large Turn. Smaller ones: Pause, Settings, Boss and music on or off. Exit ends the game at once, so it shows only on the title, when paused, and at game over. Tapping the picture also starts a game from the title and continues after game over.
+- **Buttons:** left, right, down and a large one that says and draws what it does: Play on the title, Rotate in a game, Try again at game over. Smaller ones: Pause, Settings, Boss and music on or off. Exit ends the game at once, so it shows only on the title, when paused, and at game over. Tapping the picture also starts a game from the title and continues after game over.
 - **Layout:** under the picture, or on both sides of it, whichever leaves the picture larger. There the monitor's case and the unused borders are left out, so the 320 × 240 picture fills the space.
 - **Sideways and full screen:** upright was tried on a real phone and felt bad, while sideways felt very good. So on phones, starting the game goes to full screen, which hides the address bar, and locks the screen sideways. Leaving the game undoes both, and so does the boss page, which should look like any other page. If the player leaves full screen by hand, do not insist until the next start. Phones also end the full screen when you visit another app; that is not by hand, so the next tap after coming back asks for it again. iPhones allow neither, so an upright phone shows a line suggesting to turn it.
 - **Epilepsy warning:** the introduction warns of flashing colours and moving patterns, above the words that say how to start. It must be visible before the game is started, at every window size and with any settings. During play, more than a quarter of the picture often flashes over three times a second.
 - **On the home screen:** the web copy can be added to a phone's home screen, and then opens like an app, without an address bar. Never prompt for it: the introduction has a small link, on touch screens only, for those who want it. Android browsers offer this only over https and after some use of the page, so the link appears when the browser makes its offer. iPhones make no offer, so there the link explains the Share menu. The single-file version cannot be installed, so it shows no link.
 - **Offline:** after one visit, the web copy opens without a connection. A service worker (`src/offline.js`) keeps the page and its icons, and answers from them first. A new release changes the worker, so the browser fetches it in the background and shows it on the next visit. It keeps every file or none, checked by hash, so a half-finished update cannot break the game. It needs https. Other pages share the same address on GitHub Pages, so it only touches its own files. The development server leaves it out, because it would keep showing old versions.
-- **Looks:** the arrows are beige keys like the ST's, Turn is a red joystick button, and the small ones are grey and slanted like the ST's function keys.
+- **Looks:** the arrows are beige keys like the ST's, the large one is a red joystick button, and the small ones are grey and slanted like the ST's function keys.
 - **A tiny buzz** (1 ms, the shortest a page can ask for; 20 was far too strong on a real phone) answers each press in Chrome on Android. Firefox and iPhones do not let pages vibrate. A page cannot read the phone's haptics preference, but silent mode, Do Not Disturb and the vibration settings can stop it, so it has no setting here. The buttons take each touch before Chrome can call it a long press, because Chrome adds a bump of its own to those.
 - **The phone's Back button** closes the boss page instead of leaving the site.
 - **Shared links:** the web copy has a title, a description and a 1200 × 630 picture of the title screen, drawn by the game during the build, for chat programs to show. They need its full address, `SITE` in `tools/install.mts`, which is its permanent home on GitHub Pages.
 - **Version:** the About Rainchild box shows the version from `package.json`, in the corner beside OK. A release is refused if its tag says anything else.
-- **In the Control Panel,** whose lines are too thin for fingers, left and right become up and down, and Turn becomes Change. Otherwise the arrow on Turn points the way pieces turn, following `clockwise`.
+- **In the Control Panel,** whose lines are too thin for fingers, left and right become up and down, and the large button becomes Change. In a game, its arrow points the way pieces turn, following `clockwise`.
 - **It sends ordinary key presses,** so both settings and the original's quirks apply as on a keyboard. A thumb can slide between the arrows. The game only hears the last key to change, so the old key must be released before the new one is pressed. A tap lasts at least 50 ms, or the game, which looks 50 times a second, could miss it.
 
 ### 8.9 Help for newcomers (new) **[choice]**
