@@ -7,6 +7,7 @@ export interface Settings {
   rotateWhileMoving: boolean;
   upRotates: boolean;
   offWalls: boolean;
+  clockwise: boolean;
   slowScroll: boolean;
   music: boolean;
   creditMusic: boolean;
@@ -24,6 +25,7 @@ export const CHOICES: { id: keyof Settings; label: string; normally: boolean; in
   { id: 'rotateWhileMoving', label: 'Rotate while moving', normally: true, in1992: false },
   { id: 'upRotates', label: 'Up arrow rotates', normally: true, in1992: false },
   { id: 'offWalls', label: 'Rotate off walls', normally: true, in1992: false },
+  { id: 'clockwise', label: 'Rotate clockwise', normally: false, in1992: false },
   { id: 'saveHighScore', label: 'Save the high score', normally: true, in1992: false },
   { id: 'exitOnTitle', label: 'Backspace leaves the title', normally: true, in1992: false },
   { id: 'music', label: 'Music', normally: true, in1992: true },

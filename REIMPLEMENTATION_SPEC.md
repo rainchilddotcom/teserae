@@ -35,6 +35,7 @@ The core reproduces the original's gameplay exactly, bugs included. Everything e
 | `exitOnTitle` | Help or Backspace leaves the title screen | **On** | Off: the title ignores Help, and only a game (including game over) can be left. Confirmed with the oracle | On: Help or Backspace also returns to the desktop from the title |
 | `slowScroll` | Slower scroll text | **On** (chosen after comparing) | Off: 8 pixels a frame (400 a second), 12.5 letters a second | On: 4 pixels a frame, half the speed. One pass of the text takes about 18 minutes instead of 9. It can be switched in mid-game |
 | `offWalls` | Rotate off walls | **On** | Off: a piece with no room to turn does not turn | On: it is nudged sideways until it fits (1.1.1) |
+| `clockwise` | Rotate clockwise | **Off** | Off: pieces turn counter-clockwise | On: they turn clockwise, whichever key or button is used |
 | `creditMusic` | Credit the music on the title screen | **On** | Off: the title credits the code and graphics, not the music | On: types `MUSIC BY : MAD MAX` / `ATOMIX (CYBERMIND)` after them. The original text is not edited: the message is typed between bytes 270 and 271 of `introtex`. Lines are at most 19 characters, because column 19 never scrolls (8.3) |
 | `stickyNotes` | Sticky notes | **On** | Off: nothing says how to start, that the game is paused, or that the high score was beaten | On: handwritten notes on the monitor say so (8.9) |
 
@@ -45,7 +46,7 @@ More may be added. Rules:
 - `core` takes these as plain options and never reads storage itself.
 - `crt`, `exitOnTitle` and `stickyNotes` belong to the shell and do not touch `core`. `crt` must only ever change how the finished picture is shown. Draw our own bezel, with no Atari logo or name.
 - The side borders with `crt`: the original opens only the **lower** border (it switches the sync register once a frame, never on each line), so the scroll text, wallpaper and logo stop at 320 pixels. But an ST fills its borders with **colour 0**, so the blue bar behind the scroller (10.3) carries on to both edges of the monitor. Everywhere else colour 0 is black. Below the last opened line, the border is colour 0 too.
-- With `doubleL` on, and `resetSpeed`, `trueRandom`, `rotateWhileMoving`, `upRotates`, `slowScroll`, `offWalls` and `creditMusic` off, `core` must match the original exactly. The tests in section 11 always use those settings, whatever the player defaults are.
+- With `doubleL` on, and `resetSpeed`, `trueRandom`, `rotateWhileMoving`, `upRotates`, `slowScroll`, `offWalls`, `clockwise` and `creditMusic` off, `core` must match the original exactly. The tests in section 11 always use those settings, whatever the player defaults are.
 
 #### 1.1.1 Rotate off walls (`offWalls`)
 
@@ -244,7 +245,7 @@ Input comes **after** drawing, so a move appears in the next frame's drawing.
 
 Move: test the piece at `xpos ± 1` and apply it if clear.
 
-Rotate: 90° counter-clockwise in the 4×4 box, `dst[3-c][r] = src[r][c]`. Apply it if clear at the current position, with no wall-kick.
+Rotate: 90° counter-clockwise in the 4×4 box, `dst[3-c][r] = src[r][c]`. Apply it if clear at the current position, with no wall-kick. With the setting `clockwise`, it is `dst[c][3-r] = src[r][c]` instead.
 
 A collision is any cell where both the piece and the board are 1.
 

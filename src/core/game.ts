@@ -210,10 +210,12 @@ export class Game {
     this.x += dx;
     this.anchor = undefined;
   }
-  /** [gorotate] Counter-clockwise, in place or not at all. */
+  /** [gorotate] Counter-clockwise, in place or not at all. The settings `clockwise` and `offWalls` change that. */
   private rotate() {
     const turned = new Uint8Array(16);
-    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) turned[(3 - c) * 4 + r] = this.piece[r * 4 + c];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+      turned[this.options.clockwise ? c * 4 + 3 - r : (3 - c) * 4 + r] = this.piece[r * 4 + c];
+    }
     if (this.options.offWalls) this.rotateOffWalls(turned);
     else if (!this.board.collides(turned, this.x, this.y)) this.piece.set(turned);
   }

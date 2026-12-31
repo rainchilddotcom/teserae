@@ -13,6 +13,8 @@ export interface Options {
   upRotates: boolean;
   /** A piece with no room to turn is nudged sideways until it fits. */
   offWalls: boolean;
+  /** Pieces turn clockwise instead of counter-clockwise. */
+  clockwise: boolean;
   /** The scroll text moves at half speed. */
   slowScroll: boolean;
   /** The title screen says whose music it is. */
@@ -22,5 +24,5 @@ export interface Options {
 /** Exactly as in 1992. */
 export const ORIGINAL: Options = {
   resetSpeed: false, doubleL: true, dice: undefined, upRotates: false,
-  offWalls: false, slowScroll: false, creditMusic: false,
+  offWalls: false, clockwise: false, slowScroll: false, creditMusic: false,
 };

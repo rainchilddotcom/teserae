@@ -12,7 +12,7 @@ const ROWS_AT = BOX.y + 15, ROW = 10;
 const KEYS_AT = ROWS_AT + CHOICES.length * ROW + 4;
 const KEYS: [string, string][] = [
   ['Arrows', 'Move, or drop faster'], ['Space', 'Rotate, or start a game'], ['P or M', 'Pause, or switch music'],
-  ['Backspace', 'Leave the game'], ['Escape', 'Boss key'],
+  ['Backspace', 'Leave   Escape Boss key'], // two keys on one line, or the list would not fit
 ];
 
 export type PanelAction = keyof Settings | 'close' | undefined;
@@ -53,8 +53,8 @@ export class Panel {
     });
     p.rect(BOX.x, KEYS_AT - 3, BOX.w, 1, BLACK);
     KEYS.forEach(([key, does], i) => {
-      p.text(key, BOX.x + 8, KEYS_AT + 1 + i * 9);
-      p.text(does, BOX.x + 96, KEYS_AT + 1 + i * 9);
+      p.text(key, BOX.x + 8, KEYS_AT + i * 9);
+      p.text(does, BOX.x + 96, KEYS_AT + i * 9);
     });
   }
 }

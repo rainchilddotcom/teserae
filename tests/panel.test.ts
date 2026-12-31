@@ -1,6 +1,7 @@
 // The Control Panel.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { textWidth } from '../src/shell/paint.ts';
 import { CHOICES } from '../src/shell/settings.ts';
 import { newMachine, playing, run } from './helpers.ts';
 
@@ -53,4 +54,13 @@ test('the Control Panel fits the desktop, keys and all', () => {
   const drawn: number[] = [], p = { window() {}, rect(_x: number, y: number, _w: number, h: number) { drawn.push(y + h); }, box(_x: number, y: number, _w: number, h: number) { drawn.push(y + h); }, sprite() {}, text(_t: string, _x: number, y: number) { drawn.push(y + 8); } };
   m.panel.draw(p as never, m.memory.settings);
   assert.ok(Math.max(...drawn) < 197, `the lowest line is at ${Math.max(...drawn)}, and the frame at 197`);
+});
+
+test('the Control Panel: no line of text reaches its right edge', () => {
+  const m = newMachine(), ends: [number, string][] = [];
+  let edge = 0;
+  const p = { window(b: { x: number; w: number }) { edge = b.x + b.w; }, rect() {}, box() {}, sprite() {}, text(t: string, x: number) { ends.push([x + textWidth(t), t]); } };
+  m.panel.draw(p as never, m.memory.settings);
+  assert.ok(ends.length > CHOICES.length);
+  for (const [end, t] of ends) assert.ok(end <= edge - 8, `"${t}" ends at ${end}, and the panel at ${edge}`);
 });

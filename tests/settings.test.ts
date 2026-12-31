@@ -6,7 +6,7 @@ import { Game, KEY } from '../src/core/game.ts';
 import { ORIGINAL } from '../src/core/options.ts';
 import type { Options } from '../src/core/options.ts';
 import { newScreen, stampChar } from '../src/core/screen.ts';
-import { Memory, as1992, defaults } from '../src/shell/settings.ts';
+import { CHOICES, Memory, as1992, defaults } from '../src/shell/settings.ts';
 import { Speaker } from '../src/shell/speaker.ts';
 import { Tune } from '../src/sound/tune.ts';
 import { Oracle, released } from '../tools/oracle/teserae.ts';
@@ -176,8 +176,8 @@ test('music credit: one extra message on the title, and the original ones are un
 });
 
 /** A piece in play, in the middle of an empty well unless told otherwise. */
-function piece(offWalls: boolean, shape: number, turns = 0, walls: string[] = []) {
-  const g = core({ offWalls }), turn = () => g.frame(0, true);
+function piece(offWalls: boolean, shape: number, turns = 0, walls: string[] = [], clockwise = false) {
+  const g = core({ offWalls, clockwise }), turn = () => g.frame(0, true);
   g.board.clear();
   walls.forEach((row, r) => [...row].forEach((c, i) => { if (c === '#') g.board.rows[(20 - walls.length + r) * 12 + 1 + i] = 1; }));
   g.piece.set(assets.shapes.subarray(shape * 16, shape * 16 + 16));
@@ -237,6 +237,94 @@ test('rotate off walls: it uses settled blocks too, forgets its place once moved
   const before = stuck.g.piece.slice(), at = stuck.columns();
   stuck.turn();
   assert.deepEqual([stuck.g.piece, stuck.columns()], [before, at]);
+});
+
+/** Each shape after one turn, drawn by hand. The first is counter-clockwise, the second clockwise. */
+const TURNED: Record<number, [string, string]> = {
+  0: ['.... ..#. .##. ..#.', '.#.. .##. .#.. ....'],
+  1: ['.... .##. ..#. ..#.', '.#.. .#.. .##. ....'],
+  2: ['.... .#.. .### ....', '.... ###. ..#. ....'],
+  3: ['.... .##. .##. ....', '.... .##. .##. ....'],
+  4: ['.#.. .#.. .#.. .#..', '..#. ..#. ..#. ..#.'],
+  5: ['.... .#.. .##. ..#.', '.#.. .##. ..#. ....'],
+  6: ['.... ..#. .##. .#..', '..#. .##. .#.. ....'],
+};
+
+test('rotate clockwise: off turns every shape the original way, on turns it the other way', () => {
+  const picture = (g: Game) => [0, 4, 8, 12].map((r) => [...g.piece.subarray(r, r + 4)].map((c) => (c ? '#' : '.')).join('')).join(' ');
+  for (let shape = 0; shape < 7; shape++) for (const clockwise of [false, true]) {
+    const p = piece(false, shape, 0, [], clockwise), start = picture(p.g);
+    p.turn();
+    assert.equal(picture(p.g), TURNED[shape][clockwise ? 1 : 0], `shape ${shape}, ${clockwise}`);
+    for (let i = 0; i < 3; i++) p.turn();
+    assert.equal(picture(p.g), start, 'four turns bring it back');
+  }
+});
+
+/** A piece after some counter-clockwise turns, as the original makes them. */
+function turnedBack(from: Uint8Array, turns: number): Uint8Array {
+  const p = piece(false, 0);
+  p.g.piece.set(from);
+  for (let i = 0; i < turns; i++) p.turn();
+  return p.g.piece.slice();
+}
+
+test('rotate clockwise: Space and Up both follow it, once a press, still or moving, and in mid-game', () => {
+  // The touch pad's button presses Space.
+  for (const code of ['Space', 'ArrowUp']) for (const rotateWhileMoving of [false, true]) for (const moving of [false, true]) {
+    const m = playing({ clockwise: true, rotateWhileMoving }), g = m.game!, start = g.piece.slice();
+    assert.notDeepEqual(turnedBack(start, 1), turnedBack(start, 3), 'a shape that shows which way it turned');
+    if (moving) { m.keyDown('ArrowLeft', false); run(m, 1); }
+    const { x } = g;
+    m.keyDown(code, false);
+    run(m, 1);
+    m.keyUp(code);
+    run(m, 14);
+    assert.deepEqual(g.piece, turnedBack(start, 3), `${code}, once and clockwise`);
+    assert.equal(g.x < x, moving && rotateWhileMoving, `${code}, ${moving}, ${rotateWhileMoving}`);
+    m.keyUp('ArrowLeft');
+    m.keyDown('F1', false);
+    m.panel.selected = CHOICES.findIndex((c) => c.id === 'clockwise');
+    m.keyDown('Space', false);
+    m.keyDown('F1', false);
+    press(m, code);
+    assert.deepEqual(g.piece, start, 'switched off in mid-game, it turns back');
+  }
+});
+
+test('rotate clockwise: rotating off walls works the same, and without it a blocked piece stays as it was', () => {
+  let refused = 0;
+  for (let shape = 0; shape < 7; shape++) for (let turns = 0; turns < 4; turns++) for (const key of [KEY.left, KEY.right]) {
+    const p = piece(true, shape, turns, [], true), plain = piece(false, shape, turns, [], true);
+    p.push(key);
+    plain.push(key);
+    const home = p.columns(), { y } = p.g, was = plain.g.piece.slice(), at = plain.g.x;
+    const wanted = turnedBack(was, 3);
+    const blocked = plain.g.board.collides(wanted, at, plain.g.y);
+    plain.turn();
+    assert.deepEqual([plain.g.piece, plain.g.x], [blocked ? was : wanted, at]);
+    if (blocked) refused++;
+    for (let i = 0; i < 4; i++) {
+      const next = turnedBack(p.g.piece, 3);
+      p.turn();
+      assert.deepEqual(p.g.piece, next, 'it always turns, and clockwise');
+      assert.ok(!p.g.board.collides(p.g.piece, p.g.x, p.g.y));
+      assert.equal(p.g.y, y, 'and is never lifted');
+      if (i % 2) assert.deepEqual([p.columns()[0], p.columns().at(-1)], [home[0], home.at(-1)], `shape ${shape} drifted`);
+      p.g.counter = 0;
+    }
+  }
+  assert.ok(refused > 10, 'without it, turns are often refused');
+});
+
+test('rotate clockwise: off for everyone until chosen, and then remembered', () => {
+  assert.deepEqual([defaults().clockwise, as1992().clockwise, ORIGINAL.clockwise], [false, false, false]);
+  const store = new Store();
+  store.setItem('teserae.settings', '{"music":false}'); // saved before this setting existed
+  const memory = new Memory(store);
+  assert.equal(memory.settings.clockwise, false);
+  memory.toggle('clockwise');
+  assert.equal(new Memory(store).settings.clockwise, true);
 });
 
 test('music: M switches it in play, on the title and in pause, and the tune keeps its place', () => {

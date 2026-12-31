@@ -44,6 +44,7 @@ Press F1 at any time, even in the middle of a game. Choices and the high score a
 | Rotate while moving | On | Off: any other key stopped a held direction |
 | Up arrow rotates | On | Off |
 | Rotate off walls | On | Off: a piece with no room to turn stayed as it was |
+| Rotate clockwise | Off: pieces turn counter-clockwise | Off |
 | Save the high score | On | Off |
 | Backspace leaves the title | On | Off: only a game could be left |
 | Music | On | On |
