@@ -6,7 +6,7 @@ import type { Machine } from '../src/shell/machine.ts';
 import { ENTRY_HEIGHT, LINKS, MENUS, menuBox } from '../src/shell/menus.ts';
 import type { Settings } from '../src/shell/settings.ts';
 import { CHOICES, Memory, as1992, defaults } from '../src/shell/settings.ts';
-import { Store, assets, newMachine } from './helpers.ts';
+import { Store, assets, clickWords, newMachine } from './helpers.ts';
 
 /** A machine, and a way to come back later with the same storage. */
 function desk() {
@@ -51,7 +51,7 @@ test('every menu entry does what it says', () => {
   pick(m, 'View', 'CRT monitor');
   assert.equal(m.memory.settings.crt, true);
   m.togglePanel();
-  m.click(150, 21 + CHOICES.findIndex((c) => c.id === 'crt') * 10);
+  clickWords(m, CHOICES.find((c) => c.id === 'crt')!.label);
   assert.equal(m.desktop.crt, false, 'and follows the Control Panel too');
   m.togglePanel();
 

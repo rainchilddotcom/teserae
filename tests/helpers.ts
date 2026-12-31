@@ -5,6 +5,7 @@ import { Game, KEY } from '../src/core/game.ts';
 import { ORIGINAL } from '../src/core/options.ts';
 import type { Options } from '../src/core/options.ts';
 import { Machine } from '../src/shell/machine.ts';
+import { textWidth } from '../src/shell/paint.ts';
 import { Memory } from '../src/shell/settings.ts';
 import type { Settings } from '../src/shell/settings.ts';
 import { loadAssets } from '../tools/assets.mts';
@@ -54,4 +55,22 @@ export function core(options: Partial<Options>, seed = 1) {
   g.frame(KEY.space);
   g.frame(KEY.space | 0x80);
   return g;
+}
+
+/** What the Control Panel draws, and where. It is a picture, so there is nothing in the page to look things up in. */
+export function drawnPanel(m: Machine) {
+  const texts: { t: string; x: number; y: number }[] = [], sprites: { rows: string; x: number; y: number }[] = [], lines: { x: number; y: number; w: number; h: number }[] = [];
+  let box = { x: 0, y: 0, w: 0, h: 0 };
+  const p = {
+    window(b: typeof box) { box = b; }, box() {}, rect(x: number, y: number, w: number, h: number) { lines.push({ x, y, w, h }); },
+    sprite(rows: string[], x: number, y: number) { sprites.push({ rows: rows.join(), x, y }); }, text(t: string, x: number, y: number) { texts.push({ t, x, y }); },
+  };
+  m.panel.draw(p as never, m.memory.settings);
+  return { texts, sprites, lines, box };
+}
+/** Click the middle of some words on the Control Panel, wherever they are. If they are there twice, the first. */
+export function clickWords(m: Machine, words: string) {
+  const at = drawnPanel(m).texts.find(({ t }) => t === words);
+  assert.ok(at, `"${words}" is on the panel`);
+  m.click(at.x + (textWidth(words) >> 1), at.y + 4);
 }

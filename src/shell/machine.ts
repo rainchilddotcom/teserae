@@ -82,6 +82,7 @@ export class Machine {
     this.options.dice = s.trueRandom ? Math.random : undefined;
     this.options.upRotates = s.upRotates;
     this.options.offWalls = s.offWalls;
+    this.options.clockwise = s.clockwise;
     this.options.slowScroll = s.slowScroll;
     this.options.creditMusic = s.creditMusic;
     this.desktop.crt = s.crt;

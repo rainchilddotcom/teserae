@@ -19,16 +19,16 @@ Click `TESERAE.PRG` to boot, then press Space.
 | Key | Action |
 |---|---|
 | Left, Right | Move |
-| Space | Rotate; start a game |
+| Space | Play; rotate |
 | Up | Rotate |
 | Down | Drop faster |
 | P | Pause |
 | M | Music on or off |
 | F1 | Control Panel: the settings below, and a list of the keys |
 | Escape | Toggles Boss Screen: hides the game behind an interesting blog post with some fun facts about the game and code |
-| Backspace (delete on a Mac) | Leave the game (Help on the ST) |
+| Backspace (delete on a Mac) | Exit the game (Help on the ST) |
 
-On a phone or tablet, tap `TESERAE.PRG` to boot. Buttons for moving, turning, pausing and the rest appear under the picture, or on both sides of it if you turn the phone sideways, which is much easier to play. Android phones go full screen and sideways by themselves. iPhones don't allow that, so turn the phone yourself. The web copy can also be added to the home screen, and then opens like an app.
+On a phone or tablet, tap `TESERAE.PRG` to boot. Buttons for moving, rotating, pausing and the rest appear under the picture, or on both sides of it if you turn the phone sideways, which is much easier to play. Android phones go full screen and sideways by themselves. iPhones don't allow that, so turn the phone yourself. The web copy can also be added to the home screen, and then opens like an app.
 
 The page has a short introduction beside or above the monitor, with a button to read the story behind the game. That is the same article the boss key shows. It covers the authors, how the program works and why it is being kept, and offers the original files. Its code comes with explanations in plain English, for people who don't write any.
 
@@ -38,17 +38,18 @@ Press F1 at any time, even in the middle of a game. Choices and the high score a
 
 | Setting | Normally | In 1992 |
 |---|---|---|
-| New game resets the speed | On | Off: a new game kept the last one's speed until level 2 |
-| One L is twice as likely | Off: every shape is equally likely | On |
-| Truly random pieces | On | Off: a fixed sequence that repeats after 2,048 pieces |
-| Rotate while moving | On | Off: any other key stopped a held direction |
-| Up arrow rotates | On | Off |
+| Reset speed | On | Off: a new game kept the last one's speed until level 2 |
+| Extra L pieces | Off: every shape is equally likely | On: one L came up twice as often |
+| Truly random | On | Off: a fixed sequence that repeats after 2,048 pieces |
+| Rotate and move | On | Off: any other key stopped a held direction |
+| Up rotates | On | Off |
 | Rotate off walls | On | Off: a piece with no room to turn stayed as it was |
-| Save the high score | On | Off |
-| Backspace leaves the title | On | Off: only a game could be left |
+| Rotate clockwise | Off: pieces turn counter-clockwise | Off |
+| Save high score | On | Off |
+| Exit from title | On | Off: Backspace (Help on the ST) only worked in a game |
 | Music | On | On |
-| Credit the music on the title | On | Off: nobody mentioned Mad Max |
-| Slower scroll text | On | Off: twice as fast |
+| Credit music | On | Off: nobody mentioned Mad Max |
+| Slower scroll | On | Off: twice as fast |
 | CRT monitor | On | On: everyone had one |
 | Sticky notes | On | Off: nobody told you how to start, how to carry on from a pause, or that you'd beaten the high score |
 
@@ -88,6 +89,8 @@ These are the original program's own output, captured by the interpreter:
 | [REIMPLEMENTATION_SPEC.md](REIMPLEMENTATION_SPEC.md) | Exactly how this version behaves, and why |
 | [SPEC.md](SPEC.md) | How the original works |
 | [RELEASING.md](RELEASING.md) | How to publish a new version |
+
+**Choosing words:** buttons, keys and settings use the original's own words, such as "Play", "Rotate" and "Exit". Before naming something new, check the 1992 readme, the title screen's text and the scroll text. [Section 1.3 of the spec](REIMPLEMENTATION_SPEC.md#13-wording-choice) lists the words so far.
 
 ## Credits
 

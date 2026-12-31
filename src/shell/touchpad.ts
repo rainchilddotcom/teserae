@@ -17,16 +17,22 @@ export function touchPad(machine: Machine, afterInput: () => void) {
     now: () => performance.now(),
     later: (what, ms) => { setTimeout(what, ms); },
   });
-  const TURN = { desktop: '', panel: 'Change', title: 'Start', play: 'Turn', paused: 'Turn', over: 'Continue' };
+  /** What the big button says, and which of its drawings it shows. The words are the original's own: Play is on its title screen, Rotate and Try again are in its readme. */
+  const TURN = {
+    desktop: ['', ''], panel: ['Change', 'change'], title: ['Play', 'play'],
+    play: ['Rotate', 'rotate'], paused: ['Rotate', 'rotate'], over: ['Try again', 'play'],
+  };
   /** Say what each button does now. Call it on every frame while the pad is showing. */
   function label() {
     const { stage } = machine;
     for (const b of padKeys) b.classList.toggle('held', fingers.isDown(b.dataset.key!));
+    turn.classList.toggle('clockwise', machine.memory.settings.clockwise);
     const leave = extra('Backspace'), music = String(machine.memory.settings.music);
     if (extra('KeyM').ariaPressed !== music) extra('KeyM').ariaPressed = music;
     if (pad.dataset.stage === stage && leave.hidden !== machine.mayLeave) return;
     pad.dataset.stage = stage;
-    turn.querySelector('span')!.textContent = TURN[stage];
+    turn.querySelector('span')!.textContent = TURN[stage][0];
+    turn.dataset.icon = TURN[stage][1];
     extra('KeyP').textContent = stage === 'paused' ? 'Resume' : 'Pause';
     extra('KeyP').hidden = stage !== 'play' && stage !== 'paused';
     extra('F1').textContent = stage === 'panel' ? 'Close' : 'Settings';

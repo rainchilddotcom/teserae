@@ -7,6 +7,7 @@ export interface Settings {
   rotateWhileMoving: boolean;
   upRotates: boolean;
   offWalls: boolean;
+  clockwise: boolean;
   slowScroll: boolean;
   music: boolean;
   creditMusic: boolean;
@@ -16,19 +17,20 @@ export interface Settings {
   stickyNotes: boolean;
 }
 
-/** In the order the Control Panel lists them: play, then sound and picture. */
+/** In the order the Control Panel lists them: the first half in its left column, about play, and the rest in its right. */
 export const CHOICES: { id: keyof Settings; label: string; normally: boolean; in1992: boolean }[] = [
-  { id: 'resetSpeed', label: 'New game resets the speed', normally: true, in1992: false },
-  { id: 'doubleL', label: 'One L is twice as likely', normally: false, in1992: true },
-  { id: 'trueRandom', label: 'Truly random pieces', normally: true, in1992: false },
-  { id: 'rotateWhileMoving', label: 'Rotate while moving', normally: true, in1992: false },
-  { id: 'upRotates', label: 'Up arrow rotates', normally: true, in1992: false },
+  { id: 'resetSpeed', label: 'Reset speed', normally: true, in1992: false },
+  { id: 'doubleL', label: 'Extra L pieces', normally: false, in1992: true },
+  { id: 'trueRandom', label: 'Truly random', normally: true, in1992: false },
+  { id: 'rotateWhileMoving', label: 'Rotate and move', normally: true, in1992: false },
+  { id: 'upRotates', label: 'Up rotates', normally: true, in1992: false },
   { id: 'offWalls', label: 'Rotate off walls', normally: true, in1992: false },
-  { id: 'saveHighScore', label: 'Save the high score', normally: true, in1992: false },
-  { id: 'exitOnTitle', label: 'Backspace leaves the title', normally: true, in1992: false },
+  { id: 'clockwise', label: 'Rotate clockwise', normally: false, in1992: false },
+  { id: 'saveHighScore', label: 'Save high score', normally: true, in1992: false },
+  { id: 'exitOnTitle', label: 'Exit from title', normally: true, in1992: false },
   { id: 'music', label: 'Music', normally: true, in1992: true },
-  { id: 'creditMusic', label: 'Credit the music on the title', normally: true, in1992: false },
-  { id: 'slowScroll', label: 'Slower scroll text', normally: true, in1992: false },
+  { id: 'creditMusic', label: 'Credit music', normally: true, in1992: false },
+  { id: 'slowScroll', label: 'Slower scroll', normally: true, in1992: false },
   { id: 'crt', label: 'CRT monitor', normally: true, in1992: true },
   { id: 'stickyNotes', label: 'Sticky notes', normally: true, in1992: false },
 ];
