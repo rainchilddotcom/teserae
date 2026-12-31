@@ -22,6 +22,7 @@ export function touchPad(machine: Machine, afterInput: () => void) {
   function label() {
     const { stage } = machine;
     for (const b of padKeys) b.classList.toggle('held', fingers.isDown(b.dataset.key!));
+    turn.classList.toggle('clockwise', machine.memory.settings.clockwise);
     const leave = extra('Backspace'), music = String(machine.memory.settings.music);
     if (extra('KeyM').ariaPressed !== music) extra('KeyM').ariaPressed = music;
     if (pad.dataset.stage === stage && leave.hidden !== machine.mayLeave) return;

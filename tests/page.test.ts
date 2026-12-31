@@ -1,10 +1,15 @@
 // Opens the finished web copy in a real browser. The other tests leave out main.ts, which needs one.
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { buildPage } from '../tools/build.mts';
 import { webCopy } from '../tools/install.mts';
+import { CHOICES } from '../src/shell/settings.ts';
 import { BROWSER, Browser, until } from './browser.ts';
 
 const TYPES: Record<string, string> = { html: 'text/html; charset=utf-8', js: 'text/javascript', json: 'application/json', png: 'image/png' };
@@ -55,5 +60,29 @@ test('the page opens in a browser, its links work from the keyboard, and the gam
   await browser.press('Escape');
   await until('the note that says the game is paused', () => visible('paused'));
   assert.equal(await visible('article'), false);
+  assert.deepEqual(browser.errors, []);
+});
+
+test('the touch pad: the arrow on Turn points the way pieces turn', { skip: !BROWSER && !process.env.CI && 'no Chrome or Edge found' }, async (t) => {
+  assert.ok(BROWSER, 'no Chrome or Edge found');
+  const folder = mkdtempSync(join(tmpdir(), 'teserae-page-')), file = join(folder, 'teserae.html');
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  writeFileSync(file, buildPage());
+  const browser = await Browser.start();
+  t.after(() => browser.close());
+  await browser.open(pathToFileURL(file).href);
+  await until('the desktop', () => browser.ask(`document.body.dataset.where === 'desktop'`));
+  await browser.ask('navigator.vibrate = undefined'); // Chrome refuses to buzz for taps that are not real
+  // A finger brings the pad out, and in the Control Panel its buttons choose and change.
+  await browser.ask(`document.body.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true })); document.getElementById('options').click()`);
+  await until('the pad', () => browser.ask(`document.getElementById('turn').checkVisibility()`));
+  const tap = (key: string) => browser.ask(`document.querySelector('#pad [data-key=${key}]').click()`);
+  const points = (transform: string) => until(`an arrow drawn with ${transform}`, () => browser.ask(`getComputedStyle(document.querySelector('#turn svg')).transform === '${transform}'`));
+  await points('none');
+  for (let i = CHOICES.findIndex((c) => c.id === 'clockwise'); i > 0; i--) await tap('ArrowRight');
+  await tap('Space');
+  await points('matrix(-1, 0, 0, 1, 0, 0)'); // as in a mirror
+  await tap('Space');
+  await points('none');
   assert.deepEqual(browser.errors, []);
 });

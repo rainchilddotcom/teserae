@@ -103,6 +103,7 @@ body { display: grid; place-items: center; }
   background: radial-gradient(circle at 45% 40%, #d23423, #b01c10 60%, #931208);
   box-shadow: inset 0 4px 8px #0006, 0 2px 0 #640d06, 0 3px 0 6px #2a2825;
 }
+#turn.clockwise svg { transform: scaleX(-1); } /* the arrow is drawn counter-clockwise */
 #turn span { display: block; margin-top: 4px; pointer-events: none; }
 #extras {
   grid-area: extras;
