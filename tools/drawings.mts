@@ -1,10 +1,12 @@
 // The story page's diagrams, drawn as if by hand: every line wobbles a little,
-// always in the same way. The lettering is src/notes/letters.json.
+// always in the same way. The lettering is the sticky notes' font. Each one is a finished
+// picture that needs nothing else, but it uses the article's colours, light or dark.
 // In the article, {{drawing name}} puts one in.
-import { readFileSync } from 'node:fs';
 import { loadAssets } from './assets.mts';
+import { Font } from './font.mts';
+import type { Letter } from './font.mts';
 
-const LETTERS = JSON.parse(readFileSync(new URL('../src/notes/letters.json', import.meta.url), 'utf8')) as Record<string, [width: number, outline: string]>;
+const FONT = new Font(new URL('../src/notes/ShantellSans-Medium.ttf', import.meta.url));
 
 // ---- facts, which tests/facts.test.ts counts again in the original ----
 
@@ -29,7 +31,34 @@ const INK = 'var(--text)', RED = 'var(--red)', BLUE = 'var(--blue)', QUIET = 'va
 /** An ST colour, for a web page. */
 const paint = (c: number) => `#${[8, 4, 0].map((s) => Math.round((((c >> s) & 7) * 255) / 7).toString(16).padStart(2, '0')).join('')}`;
 const n = (v: number) => String(Math.round(v * 10) / 10);
-const used = new Set<string>();
+
+/** Lettering is drawn in whole numbers of this many to a unit, which is finer than anyone can see and keeps it short. */
+const FINE = 5;
+/** A letter's outline, as a path. Its steps are relative, so the same letter comes out the same wherever it is. */
+function outline({ shapes }: Letter, left: number, top: number, size: number): string {
+  const fine = (p: Point): Point => [Math.round(p[0] * size * FINE), Math.round(p[1] * size * FINE)];
+  const numbers = (all: number[]) => all.map((v, i) => (i && v >= 0 ? ' ' : '') + v).join('');
+  let out = '';
+  for (const { start, strokes } of shapes) {
+    let [x, y] = fine(start), last = '';
+    out += `M${numbers([x + Math.round(left * FINE), y + Math.round(top * FINE)])}`;
+    for (const { by, to } of strokes) {
+      const [toX, toY] = fine(to), dx = toX - x, dy = toY - y, step = [dx, dy];
+      if (by) {
+        const [byX, byY] = fine(by), bend = Math.abs((byX - x) * dy - (byY - y) * dx);
+        // A curve that bends by less than one of those numbers may as well be straight.
+        if (bend >= 0.8 * Math.hypot(dx, dy)) step.unshift(byX - x, byY - y);
+      }
+      [x, y] = [toX, toY];
+      if (!step.some(Boolean)) continue; // too small to see
+      const command = step.length > 2 ? 'q' : 'l';
+      out += (command !== last ? command : step[0] < 0 ? '' : ' ') + numbers(step);
+      last = command;
+    }
+    out += 'z';
+  }
+  return out;
+}
 
 class Sketch {
   private out = '';
@@ -76,15 +105,12 @@ class Sketch {
     return this.line(points, pen).line([barb(0.5), [bx, by], barb(-0.5)], { ...pen, dash: undefined });
   }
   text(x: number, y: number, words: string, { size = 27, colour = INK, from = 'left' }: { size?: number; colour?: string; from?: 'left' | 'middle' | 'right' } = {}): this {
-    let at = 0, letters = '';
-    for (const c of words) {
-      if (!LETTERS[c]) throw new Error(`drawings: no letter for "${c}"`);
-      if (c !== ' ') { used.add(c); letters += `<use href="#letter${c.charCodeAt(0)}" x="${at}"/>`; }
-      at += LETTERS[c][0];
-    }
-    const scale = size / 200, left = x - (from === 'left' ? 0 : (at * scale) / (from === 'middle' ? 2 : 1));
-    if (left < 0 || left + at * scale > this.width) throw new Error(`drawings: "${words}" does not fit`);
-    this.out += `<g fill="${colour}" transform="translate(${n(left)} ${n(y)}) scale(${scale})">${letters}</g>`;
+    const letters = [...words].map((c) => FONT.letter(c)), width = letters.reduce((sum, l) => sum + l.width, 0) * size;
+    const left = x - (from === 'left' ? 0 : width / (from === 'middle' ? 2 : 1));
+    if (left < 0 || left + width > this.width) throw new Error(`drawings: "${words}" does not fit`);
+    let at = left, d = '';
+    for (const l of letters) { d += outline(l, at, y, size); at += l.width * size; }
+    this.out += `<path fill="${colour}" transform="scale(${1 / FINE})" d="${d}"/>`;
     return this;
   }
   svg(about: string): string {
@@ -308,6 +334,3 @@ export function drawing(name: string): string {
   if (!DRAWINGS[name]) throw new Error(`drawings: there is no "${name}"`);
   return DRAWINGS[name]();
 }
-/** One copy of each letter in the drawings made so far, for them all to share. */
-export const alphabet = () =>
-  `<svg class="alphabet" aria-hidden="true"><defs>${[...used].sort().map((c) => `<path id="letter${c.charCodeAt(0)}" d="${LETTERS[c][1]}"/>`).join('')}</defs></svg>`;

@@ -48,7 +48,6 @@
   #article .drawing { max-width: 44em; margin: 28px 0; }
   #article .drawing svg { display: block; width: 100%; max-width: 640px; height: auto; }
   #article .drawing figcaption { margin-top: 8px; }
-  #article .alphabet { position: absolute; width: 0; height: 0; }
   #article .drawing.border { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
   #article .drawing.border svg { max-width: 300px; }
   #article .drawing.border figcaption { grid-column: 1 / -1; }

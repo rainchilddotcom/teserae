@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { PLAIN } from '../src/article/plain.ts';
 import type { Step } from '../src/article/plain.ts';
-import { alphabet, drawing } from './drawings.mts';
+import { drawing } from './drawings.mts';
 import { readWork } from './tokens.mts';
 import type { Work } from './tokens.mts';
 
@@ -144,7 +144,7 @@ export function buildArticle(): string {
   if (pairs !== PLAIN.length) throw new Error('article: src/article/plain.ts does not match the listings');
   page = page.replace(/\{\{file (\S+) (\S+)\}\}/g, (_, name: string, type: string) => `data:${type};base64,${readFileSync(new URL(`original/${name}`, root)).toString('base64')}`);
   page = page.replace(/\{\{tokens (\w+)\}\}/g, (_, name: string) => tokens[name]);
-  page = page.replace(/\{\{drawing (\w+)\}\}/g, (_, name: string) => drawing(name)) + alphabet();
+  page = page.replace(/\{\{drawing (\w+)\}\}/g, (_, name: string) => drawing(name));
   if (page.includes('{{')) throw new Error('article: a listing was not filled in');
   return page;
 }

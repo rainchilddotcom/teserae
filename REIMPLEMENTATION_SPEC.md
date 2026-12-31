@@ -365,7 +365,7 @@ Each section has a short story. Some also have the original 68000 code with the 
 
 - The article is `src/article/`. The build (`tools/article.mts`) cuts its listings from `disasm/code_disasm.asm` and from the real source, found by the text of their first and last lines, so neither can drift out of date. The 68000 listings use the original's own symbol names. If a listing cannot be found, the build fails. **[choice]**
 - The numbers about the original (colours, time, sound) are counted in the original by `tests/facts.test.ts`, which also checks that the page says the same. The time is a minimum: it counts trips to memory, at 4 cycles each, because the interpreter does not model timing.
-- The diagrams look drawn by hand. `tools/drawings.mts` draws them during the build, in the article's own colours, with lettering from `src/notes/letters.json`. **[choice]**
+- The diagrams look drawn by hand. `tools/drawings.mts` draws them during the build, in the article's own colours, with lettering that `tools/font.mts` reads from the sticky notes' font. Each is a finished picture that shares nothing with the others. **[choice]**
 - Keep listings short. The build refuses any over 24 lines.
 - It follows the device's light or dark setting: a white flash in a dark room draws the wrong attention. **[choice]**
 
@@ -554,7 +554,7 @@ Storage: `teserae.settings` (JSON) and `teserae.highscore`. Missing, damaged or 
 
 - **Starting:** a handwritten sticky note on top of the monitor points at `TESERAE.PRG` and says to click or tap it. Its shadow shows that it is not part of the ST's screen. The words are drawings (`src/notes/`), so they look the same on every device. It is there each time the page is opened, until the game is started or the note is chosen. It is not shown while a window, a menu or the Control Panel is open.
 - **A new high score:** a third note, at game over, gives the score if it beat the high score. It stays until the next game, or until it is chosen. Its digits are ten small drawings that the page lines up, so it needs no font.
-- **Lettering:** drawn from Shantell Sans (SIL Open Font License, `src/notes/OFL.txt`). The font is kept beside the drawings, and `npm run notes` draws them from it, along with the letters for the story page's diagrams. Neither is part of the page.
+- **Lettering:** drawn from Shantell Sans (SIL Open Font License, `src/notes/OFL.txt`). The font is kept beside the drawings, and `npm run notes` draws them from it. Neither is part of the page.
 - **Switching them off:** the setting `stickyNotes` covers all three notes. Everything they describe still works without them.
 - **Pausing:** whenever the game is paused, another sticky note says how to carry on. Choosing the note, or pressing P, carries on at once. (The original ignores P for a second after each press. The game's core still does, but the shell answers first. With sticky notes off, as in 1992, it is left to the core.) Switching to another window or tab during play also pauses the game, and it never carries on by itself. On phones, only leaving the page counts.
 - **The pointer:** the ST's own cannot leave its screen, so over the monitor's borders the visitor's usual one appears instead.
