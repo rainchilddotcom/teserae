@@ -343,23 +343,29 @@ Escape instantly swaps the whole page for a harmless-looking technical blog arti
 
 **It is also the museum page.** The game page has a header, a short blurb and a "Read the story behind it" button outside the emulated screen, beside the monitor or above it, whichever leaves the picture larger. The button opens this same article. So the article also says who made the game, offers the original program and readme unchanged, and says that the project is unofficial, makes no money, claims no ownership and will be taken down if its authors ask. State only what the original files or a source confirm.
 
-**The article.** An invented blog, plain and slightly dull at first glance, with real content. Working title: *Notes on self-modifying code and other 1992 habits*. No real names beyond the credits, the music's and the magazine's, no real company branding, and no invented quotes.
+**The article.** An invented blog, plain and slightly dull at first glance, with real content. Further down it should make readers marvel at what the original does, including those who have never seen a machine like it: an everyday comparison first, then the technical part. Working title: *42 colours on a 16-colour computer, and other bad habits from 1992*. No real names beyond the credits, the music's and the magazine's, no real company branding, and no invented quotes.
 
-Each section has a short story, the original 68000 code, and the matching TypeScript:
+Each section has a short story. Some also have the original 68000 code with the matching TypeScript, and some a diagram. The feats come first, then the mistakes and short cuts:
 
 | Section | Original code | Story |
 |---|---|---|
+| What it said on the box | none | What an ST could do on paper, and what this does |
+| Drawing where you are not allowed | `noborder` | Opening the lower border |
+| Forty-two colours out of sixteen | none | Changing the palette while the picture is drawn |
+| Drunk wallpaper | `stars` | One bitplane, and loops that join invisibly |
+| A banner that moves without moving | none | Two screens, half a step apart |
+| Sixteen copies of a logo | `preshift`, `bytebend` | Trading memory for speed |
+| Two per cent of a game | none | Where the time in a frame goes |
+| Nine minutes in nine kilobytes | none | A bass made with the envelope, and how the uncredited tune was identified |
 | The speed that would not reset | `lev`, `setlev` | Code that rewrites itself, and the bug it caused |
 | Eight is easier than seven | `main`, `fixobject` | Why L turns up twice as often |
-| Sixteen copies of a logo | `preshift`, `bytebend` | Trading memory for speed |
-| Drunk wallpaper | `stars` | One bitplane, and loops that join invisibly |
-| Drawing where you are not allowed | `noborder` | Opening the lower border |
-| The monitor is harder than the game | none | What it takes to fake a CRT, next to the game itself |
 | A mismatch nobody could see | `cursrout`, `textdis` | The cursor saves words and restores longs |
-| Nine minutes in nine kilobytes | none | The uncredited tune, and how it was identified |
+| The monitor is harder than the game | none | What it takes to fake a CRT, next to the game itself |
 | Always back up your source | none | The lost source code, from the scroll text |
 
 - The article is `src/article/`. The build (`tools/article.mts`) cuts its listings from `disasm/code_disasm.asm` and from the real source, found by the text of their first and last lines, so neither can drift out of date. The 68000 listings use the original's own symbol names. If a listing cannot be found, the build fails. **[choice]**
+- The numbers about the original (colours, time, sound) are counted in the original by `tests/facts.test.ts`, which also checks that the page says the same. The time is a minimum: it counts trips to memory, at 4 cycles each, because the interpreter does not model timing.
+- The diagrams look drawn by hand. `tools/drawings.mts` draws them during the build, in the article's own colours, with lettering from `src/notes/letters.json`. **[choice]**
 - Keep listings short. The build refuses any over 24 lines.
 - It follows the device's light or dark setting: a white flash in a dark room draws the wrong attention. **[choice]**
 
@@ -548,11 +554,11 @@ Storage: `teserae.settings` (JSON) and `teserae.highscore`. Missing, damaged or 
 
 - **Starting:** a handwritten sticky note on top of the monitor points at `TESERAE.PRG` and says to click or tap it. Its shadow shows that it is not part of the ST's screen. The words are drawings (`src/notes/`), so they look the same on every device. It is there each time the page is opened, until the game is started or the note is chosen. It is not shown while a window, a menu or the Control Panel is open.
 - **A new high score:** a third note, at game over, gives the score if it beat the high score. It stays until the next game, or until it is chosen. Its digits are ten small drawings that the page lines up, so it needs no font.
-- **Lettering:** drawn from Shantell Sans (SIL Open Font License, `src/notes/OFL.txt`). The font is kept beside the drawings, and `npm run notes` draws them from it. Neither is part of the page.
+- **Lettering:** drawn from Shantell Sans (SIL Open Font License, `src/notes/OFL.txt`). The font is kept beside the drawings, and `npm run notes` draws them from it, along with the letters for the story page's diagrams. Neither is part of the page.
 - **Switching them off:** the setting `stickyNotes` covers all three notes. Everything they describe still works without them.
 - **Pausing:** whenever the game is paused, another sticky note says how to carry on. Choosing the note, or pressing P, carries on at once. (The original ignores P for a second after each press. The game's core still does, but the shell answers first. With sticky notes off, as in 1992, it is left to the core.) Switching to another window or tab during play also pauses the game, and it never carries on by itself. On phones, only leaving the page counts.
 - **The pointer:** the ST's own cannot leave its screen, so over the monitor's borders the visitor's usual one appears instead.
-- **The article's listings:** each pair has a summary in plain English, closed at first, and a tour that explains the lines. Choosing a line, in either listing, shows its explanation and lights up the lines that match it in both. The build fails if any line of code has no explanation, so they cannot fall behind the code.
+- **The article's listings:** each pair has a tour that explains the lines in plain English, in the same terms as the text above it. Choosing a line, in either listing, shows its explanation and lights up the lines that match it in both. The build fails if any line of code has no explanation, so they cannot fall behind the code.
 
 ---
 

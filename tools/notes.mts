@@ -1,4 +1,5 @@
-// Draws the sticky notes' handwriting, src/notes/*.svg, from the font beside it.
+// Draws the sticky notes' handwriting, src/notes/*.svg, from the font beside it,
+// and letters.json, one drawing of each letter for the story page's diagrams.
 // Only needed to change a note or add one: the build uses the finished drawings.
 // Windows only, because it borrows Windows' own text drawing: npm run notes
 import { execFileSync } from 'node:child_process';
@@ -17,7 +18,10 @@ const NOTES: Record<string, Note> = {
 };
 const WIDTH = 1420, FIRST = 185, STEP = 245, DIGITS = [...'0123456789'];
 
-const texts = new Set(DIGITS);
+/** Every letter and sign on the keyboard, except |, which separates the texts below. */
+const LETTERS = Array.from({ length: 94 }, (_, i) => String.fromCharCode(33 + i)).filter((c) => c !== '|');
+
+const texts = new Set([...DIGITS, ...LETTERS, 'nn', 'n n']);
 for (const { lines } of Object.values(NOTES)) for (const l of lines) for (const t of typeof l === 'string' ? [l] : [l.mouse, l.touch]) texts.add(t);
 
 /** Each text's width and outline, 200 units high, with its baseline at 0. */
@@ -78,3 +82,10 @@ ${note.extra ?? ''}</svg>
   writeFileSync(new URL(`${name}.svg`, folder), svg);
   console.log(`src/notes/${name}.svg  ${(svg.length / 1024).toFixed(1)} KB`);
 }
+
+// Each letter's width and outline, and a space, which is only a width.
+const letters: Record<string, [width: number, outline: string]> = { ' ': [Math.round(outlines.get('n n')!.width - outlines.get('nn')!.width), ''] };
+for (const c of LETTERS) letters[c] = [Math.round(outlines.get(c)!.width), shorten(outlines.get(c)!.path, 0, 0)];
+const json = `{\n${Object.entries(letters).map((e) => e.map((v) => JSON.stringify(v)).join(':')).join(',\n')}\n}\n`;
+writeFileSync(new URL('letters.json', folder), json);
+console.log(`src/notes/letters.json  ${(json.length / 1024).toFixed(1)} KB`);
