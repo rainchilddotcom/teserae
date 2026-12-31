@@ -1,6 +1,6 @@
 # Making a release
 
-GitHub tests every push, and keeps the built game for 14 days at the bottom of the run's page under **Actions**. Merging a release pull request also puts that version on the game's page, tags it and offers it as a download. The number is shown under **Desk → About Rainchild**.
+GitHub tests every pull request, and `main` after each merge. It keeps the built game for 14 days at the bottom of the run's page under **Actions**, except for pull requests from other people's copies of the project. Merging a release pull request also puts that version on the game's page, tags it and offers it as a download. The number is shown under **Desk → About Rainchild**.
 
 1. On `main`, up to date with GitHub:
 
