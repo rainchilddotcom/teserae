@@ -4,25 +4,30 @@
   <p>Occasional posts about old machines and older code</p>
 </header>
 <main>
-<h1>Notes on self-modifying code and other 1992 habits</h1>
+<h1>42 colours on a 16-colour computer, and other bad habits from 1992</h1>
 <p class="meta">Filed under: 68000, reverse engineering, TypeScript</p>
 
 <p>I have been porting a small Atari ST program from a 1992 binary to TypeScript. The source is long gone, so the work starts from a disassembly. It is about 4,000 lines of 68000 code written by people who had 8 MHz, no memory protection and nobody to review their pull requests.</p>
-<p>The program is <i>Teserae</i>, a falling-blocks puzzle with a lot going on in the background. These are the parts I found most fascinating to think about. The listings come from the real binary, and the names in them are the authors' own, because the symbol table was left in the file.</p>
+<p>The program is <i>Teserae</i>, a falling-blocks puzzle with a lot going on in the background. The machine it runs on can show 16 colours. I counted 42 on the screen at once. It also draws in a part of the screen that is not supposed to exist, and spends about 2% of its effort on being a game. This is how it gets away with it.</p>
+<p>The listings come from the real binary, and the names in them are the authors' own, because the symbol table was left in the file.</p>
 
 <nav aria-label="In this post">
   <b>In this post</b>
   <ol>
     <li><a href="#why">Why this one</a></li>
     <li><a href="#program">The program and its authors</a></li>
+    <li><a href="#box">What it said on the box</a></li>
+    <li><a href="#border">Drawing where you are not allowed</a></li>
+    <li><a href="#colours">Forty-two colours out of sixteen</a></li>
+    <li><a href="#wallpaper">Drunk wallpaper</a></li>
+    <li><a href="#banner">A banner that moves without moving</a></li>
+    <li><a href="#logo">Sixteen copies of a logo</a></li>
+    <li><a href="#budget">Two per cent of a game</a></li>
+    <li><a href="#tune">Nine minutes in nine kilobytes</a></li>
     <li><a href="#speed">The speed that would not reset</a></li>
     <li><a href="#odds">Eight is easier than seven</a></li>
-    <li><a href="#logo">Sixteen copies of a logo</a></li>
-    <li><a href="#wallpaper">Drunk wallpaper</a></li>
-    <li><a href="#border">Drawing where you are not allowed</a></li>
-    <li><a href="#glass">The monitor is harder than the game</a></li>
     <li><a href="#cursor">A mismatch nobody could see</a></li>
-    <li><a href="#tune">Nine minutes in nine kilobytes</a></li>
+    <li><a href="#glass">The monitor is harder than the game</a></li>
     <li><a href="#backup">Always back up your source</a></li>
     <li><a href="#tokens">What it cost in tokens</a></li>
     <li><a href="#keeping">Keeping it</a></li>
@@ -32,7 +37,7 @@
 <h2 id="why">Why this one</h2>
 <p>I have spent hundreds of hours playing this game, first on my dad's Atari ST, then on my own STE that I bought second-hand with money from my after-school job, and later on various emulators over the years. Even after three decades, it's still my favourite falling-block game, and the music is one of my favourite chiptunes of all time. With the epic drums and the soaring melodies, it's a sonic journey that takes me to a happy place.</p>
 <p>I am not certain exactly how I acquired it. I had a few issues of <i>ST Format</i>, on the occasions when begging my dad worked, and this was on one of their cover disks. Or I may have seen someone playing it at the local Atari swap meet and got a copy there. I'll have to go digging for possible 3.5" treasure in my parents' garage next time I make it back home.</p>
-<p>I also remember one of its bugs, and now, as a grown-up developer, I looked into it... and it turns out that I was right! It is the first of the technical parts, below.</p>
+<p>I also remember one of its bugs, and now, as a grown-up developer, I looked into it... and it turns out that I was right! It has <a href="#speed">its own section</a>, below.</p>
 
 <h2 id="program">The program and its authors</h2>
 <p>Teserae came out in 1992. Its title screen says it was written for <i>ST Format</i>, and it was also passed around on public domain disks. Its authors called themselves The Albanian Sausage Corporation. I have found no sign that Albania, sausages or a corporation were involved.</p>
@@ -41,55 +46,139 @@
 <p>The magazine introduced it on pages 6 and 7 of issue 38, in September 1992, and credited it to Stephen Bland, who is presumably Ste B. It called the game "a deceptively simple-looking slot-'em-down". By the second screenshot, the caption reads "now I'm being mocked by some impudent scrolling messages!"</p>
 <p>You can see <a href="https://www.stformat.com/stf38/index.html" target="_blank" rel="noopener">the issue at stformat.com</a>, or read the pages in <a href="https://www.atarimania.com/mags/pdf/atari-st-format-issue-038.pdf" target="_blank" rel="noopener">the full scan at Atarimania</a> (PDF, 221 MB). Atarimania also has <a href="https://www.atarimania.com/games/atari-st-games-teserae-31175" target="_blank" rel="noopener">a page about the game</a>.</p>
 
-<h2 id="speed">The speed that would not reset</h2>
-<p>From here on there is some code. You do not need to know any: under each piece is an explanation in plain English, and you can choose any line to see what it does.</p>
-<p>A counter decides when things move. Each frame adds one to it and masks off the high bits, and when the result is zero, a row goes by. A smaller mask means a faster game. The obvious design keeps that mask in a variable. The authors kept it inside the instruction.</p>
-<p>The first line below is the <code>andi.w</code> that does the masking. Its constant sits two bytes in, at <code>lev+2</code>. The routine <code>setlev</code> writes a new constant straight into it, so the code changes itself.</p>
-<div class="pair">{{asm 00554-00562 01532-0154e}}{{ts core/game.ts :: const SPEEDS :: const SPEEDS &&& core/game.ts :: /** [setlev] Level 1 :: } }}</div>
-<p>There is a gap in the list. It has a case for levels 2 to 6 and none for level 1, presumably because the program already starts with the right value. That holds exactly once. Finish a run on level 4, start again, and level 1 plays at level 4 speed. Then you reach level 2, its case runs, and everything slows down again.</p>
-<p>This is a normal initialisation bug, but it is harder to see here. A variable called <code>speed</code> invites the question of who resets it. A constant in the middle of an instruction does not.</p>
-
-<h2 id="odds">Eight is easier than seven</h2>
-<p>There are seven shapes to choose from. Picking one of seven fairly needs a division, or a retry loop. Picking one of eight needs a single AND, so the shape table has eight entries and one shape is in it twice.</p>
-<div class="pair">{{asm 003ea-00402}}{{ts core/random.ts :: next(): number { :: shape(): number }}</div>
-<table>
-  <thead><tr><th>Shape</th><th>Entries in the table</th><th>Chance</th></tr></thead>
-  <tbody><tr><td>One of the two L shapes</td><td>2</td><td>25%</td></tr><tr><td>Each of the other six</td><td>1</td><td>12.5%</td></tr></tbody>
+<h2 id="box">What it said on the box</h2>
+<p>The Atari ST was a home computer of the 1980s, with an 8 MHz processor and often just 512 KB of memory. One photo from your phone would not fit in it. The phone itself, with eight cores at 2 GHz, gets through 2,000 ticks for every one of the ST's, and does more with each of them.</p>
+<p>There was no graphics card to help. If something moved on the screen, that one processor had moved it, and it had a fiftieth of a second to finish before the next picture was due.</p>
+<p>A friend who never had an ST watched the port running and asked which parts I had added. The wavy background? The banner along the bottom? Surely the music? None of them. Everything in this table is in the 1992 program. I ran the original in an emulator and counted.</p>
+<table class="box">
+  <thead><tr><th></th><th>The machine</th><th>This program</th></tr></thead>
+  <tbody>
+    <tr><th>Colours at once</th><td>16</td><td><b>42</b>, and 67 in all</td></tr>
+    <tr><th>Height of the screen</th><td>200 lines</td><td><b>240 lines</b></td></tr>
+    <tr><th>Help with scrolling</th><td>None</td><td>A moving background, a moving banner and a wobbling logo, <b>50 times a second</b></td></tr>
+    <tr><th>Sound</th><td>3 plain beeps and a hiss</td><td>Drums, a tune and <b>a bass made with the volume control</b></td></tr>
+  </tbody>
 </table>
-<p>It also uses the operating system's random number generator, and the bits it keeps repeat after 2,048 draws. The seed only chooses where in that one sequence you begin.</p>
+<p>All of that, with nine minutes of music, is a file of 46,252 bytes. The web page you are reading is more than ten times the size.</p>
+<p>None of these tricks was a secret. Demo writers swapped them and competed over them. But a demo only has to look good. This one has to do it all while you play a game on top.</p>
 
-<h2 id="logo">Sixteen copies of a logo</h2>
-<p>The ST has no hardware scrolling, and its screen memory packs 16 pixels into each word. Moving a picture by one pixel means shifting every word of it. The logo wobbles by a different amount on every line, which is too much shifting to do 50 times a second.</p>
-<p>So it is all done once, at startup. The program makes 16 copies of the logo, each one pixel further along than the last. Drawing a line is then a table lookup and a straight copy.</p>
-<div class="pair">{{asm 03196-031ac 03248-03254}}{{ts core/effects.ts :: for (let y = 0; y < 32; y++) { :: } }}</div>
-<p>Each copy takes 5,120 bytes, so the set costs 80 KB on a machine that often had 512 KB in total. In the port, the shifts are effectively free and the table is gone.</p>
+<h2 id="border">Drawing where you are not allowed</h2>
+<p>An ST screen is 200 lines tall, with a blank border below it. That is not a setting. There is no command for a taller one. The video chip simply stops drawing when it gets there.</p>
+<p>The banner in this game is <i>in the border</i>. So is the wobbling logo.</p>
+<figure class="drawing screen">
+{{drawing screen}}
+<figcaption>The game keeps its banner in a place where the machine cannot draw.</figcaption>
+</figure>
+<p>It works by lying to a chip. Televisions in Europe showed 50 pictures a second and American ones showed 60, so the ST can do either, and the two stop at different places. Just before the chip checks whether to stop, the program switches it from 50 to 60. Just after, it switches back. The chip never notices that it was supposed to stop, and you get around 47 more lines.</p>
+<figure class="drawing border">
+{{drawing border}}
+<figcaption>This happens 50 times a second, for as long as the game is running.</figcaption>
+</figure>
+<p>The lie has to be told at exactly the right moment, give or take about a millionth of a second. The ST can set an alarm for a certain line of the screen, but the alarm is not that punctual. So the code finishes the job by hand.</p>
+<p>From here on there is some code. You do not need to know any: choose any line to see what it does, or press the button to be taken through it.</p>
+<div class="pair">{{asm 033d0-033e8 03420-03426 0342c}}{{ts video/picture.ts :: export const WIDTH = 320 :: const BORDER = 200; }}</div>
+<p>It reads the position of the beam, then uses that number to jump into the middle of a row of <code>nop</code> instructions. The later the interrupt arrived, the more of them it skips, so whatever comes next always happens at the same time. I am very fond of this. In the port, it is a constant.</p>
+<figure class="drawing slide">
+{{drawing slide}}
+<figcaption>Being late does not matter, as long as you know exactly how late you are.</figcaption>
+</figure>
+<p>It is so exact that a better computer breaks it. The readme warns that on the faster Mega STE the picture flickers, and that the cure for "this terrible affliction" is to slow the machine down.</p>
+
+<h2 id="colours">Forty-two colours out of sixteen</h2>
+<p>Think of the ST's screen as painting by numbers. Every dot is a number from 0 to 15, and there are 16 pots of paint to match. You can choose what goes in each pot, from 512 shades, but there is no seventeenth pot.</p>
+<p>The way out is that a screen of that time was not painted all at once. A beam drew it from the top down, one line after another. So the program waits until the beam has gone past, and changes the paint in the pot while it is still working on the rest. What has been painted stays painted. The next line down uses the same number, and comes out in a different colour.</p>
+<figure class="drawing pots">
+{{drawing pots}}
+<figcaption>The heap of blocks is all one colour, as far as the ST knows.</figcaption>
+</figure>
+<p>That is where the rainbow in the blocks comes from, and the glowing blue bar behind the banner. The program fills a pot 101 times in every picture, which is over 5,000 times a second.</p>
+<p>I wanted to know how far they got, so I had the emulator count every colour that really reached the screen, fades, wallpapers, banner and all. The most I found at one moment was <b>42 colours</b>, and no, I did not arrange that. More than half of them are just the heap of blocks, when it reaches the top. Over the whole program, title screen included, there are <b>67</b>. The later STE could mix finer shades, and there it makes 71.</p>
+<figure class="drawing swatches">
+{{drawing swatches}}
+<figcaption>All of them, taken from the original program as it ran.</figcaption>
+</figure>
+<p>My favourite part is that no rule was broken. There are never more than 8 different colours on any one line of the screen, which is half of what the machine allows. It said 16 colours. It did not say they had to be the same 16 all the way down.</p>
 
 <h2 id="wallpaper">Drunk wallpaper</h2>
-<p>The background is an animated pattern that drifts about in both directions behind everything else. It looks far too expensive. Two tricks make it cheap.</p>
-<p>First, the ST splits each pixel's colour across four bitplanes, and the pattern lives alone in one of them. It can be redrawn without touching the other three, so nothing in front needs repairing. Second, the pattern is 32 pixels wide, which is exactly one register. Rotating the register scrolls the pattern, and what falls off one side comes back on the other.</p>
+<p>Behind the game is an animated pattern that drifts about in both directions, changing shape as it goes. The readme calls it "the infamous brain-straining" wallpaper, and it is the part my friend was sure I had added.</p>
+<p>It ought to be impossible, and the sum is short. The pattern covers 61,440 dots. In the time it takes to show one picture, the processor ticks 160,256 times. That is fewer than three ticks for each dot, and the quickest thing it can do takes four. It could not touch every dot once, even if it did nothing else, and there is a game to run.</p>
+<p>So it never touches a dot. Two tricks do the work.</p>
+<p>First, the ST splits each pixel's colour across four bitplanes, which are like see-through sheets laid on top of each other. The pattern lives alone on one of them. It can be redrawn without touching the other three, so nothing in front needs repairing.</p>
+<figure class="drawing layers">
+{{drawing layers}}
+<figcaption>The blocks do not have to be drawn again when the wallpaper moves behind them.</figcaption>
+</figure>
+<p>Second, the pattern is 32 dots wide and repeats all the way across. The processor can hold exactly 32 dots at once, and it has an instruction that slides them all along together, with whatever falls off one end coming back on at the other. So one instruction moves a whole row of the pattern, and the result is then copied across the screen.</p>
 <div class="pair">{{asm 022c2-022da}}{{ts core/effects.ts :: const from = this.source + r * LINE; :: const left = }}</div>
 <p>The horizontal path has 189 steps and the vertical path has 230. Each one restarts at a point where the pattern lines up with itself, so you cannot see the join. The two lengths share no common factor, so the combined movement takes 43,470 frames to repeat. That is about 14 and a half minutes from two small tables.</p>
 
-<h2 id="border">Drawing where you are not allowed</h2>
-<p>An ST screen is 200 lines tall, with a blank border below it. The video chip decides to stop drawing at a particular moment. If you switch it from 50 Hz to 60 Hz just before that moment and back just after, it never notices that it was supposed to stop, and you get around 47 more lines.</p>
-<p>The switch has to land within a few processor cycles. An interrupt is not that punctual, so the code finishes the job by hand.</p>
-<div class="pair">{{asm 033d0-033e8 03420-03426 0342c}}{{ts video/picture.ts :: export const WIDTH = 320 :: const BORDER = 200; }}</div>
-<p>It reads the position of the beam, then uses that number to jump into the middle of a row of <code>nop</code> instructions. The later the interrupt arrived, the more of them it skips, so whatever comes next always happens at the same time. I am very fond of this. In the port, it is a constant.</p>
+<h2 id="banner">A banner that moves without moving</h2>
+<p>The message along the bottom goes past at 400 pixels a second, in letters 32 pixels high, and it is perfectly smooth. The ST has no hardware for scrolling. Its memory holds pixels in bunches of 16, so moving a picture by 16 is a plain copy, and moving it by anything less means taking every bunch apart and putting it back together. The banner moves by 8.</p>
+<p>It never takes anything apart. Like most games, this one has two screens, and shows one while it draws on the other. Both of them only ever make the cheap jump of 16. But one is kept 8 ahead of the other, and they are shown in turn. It is like walking: each foot goes a whole stride at a time, and you move along by half a stride with every step.</p>
+<figure class="drawing leapfrog">
+{{drawing leapfrog}}
+<figcaption>Both screens jump 16. Because they take turns, you see 8.</figcaption>
+</figure>
+<p>The banner also passes in front of the wobbling logo, with the logo showing through the gaps in the letters. That normally means cutting out the shape of every letter, 50 times a second. Here nobody cuts out anything. The logo has a sheet to itself, and the paint pots for the letters are filled in pairs: one for "letter" and one for "letter with logo behind it", both the same colour. The logo is still there behind the text. You just cannot tell.</p>
+
+<h2 id="logo">Sixteen copies of a logo</h2>
+<p>The ST has no hardware scrolling, and its screen memory packs 16 pixels into each word. Moving a picture by one pixel means shifting every word of it. The logo wobbles by a different amount on every line, which is too much shifting to do 50 times a second.</p>
+<p>So it is all done once, at startup. The program makes 16 copies of the logo, each one pixel further along than the last. To draw a line of the wobbling logo, it takes that line from whichever copy already has it in the right place. Nothing has to be shifted while the game is running.</p>
+<figure class="drawing copies">
+{{drawing copies}}
+<figcaption>The wobble is put together from pictures that never move.</figcaption>
+</figure>
+<div class="pair">{{asm 03196-031ac 03248-03254}}{{ts core/effects.ts :: for (let y = 0; y < 32; y++) { :: } }}</div>
+<p>Each copy takes 5,120 bytes, so the set costs 80 KB on a machine that often had 512 KB in total. That is about a sixth of everything the computer could remember, spent on making a sign wobble. In the port, the shifts are effectively free and the table is gone.</p>
+
+<h2 id="budget">Two per cent of a game</h2>
+<p>All of this has to fit in a fiftieth of a second, again and again. I wondered who was using the time, so I counted every trip to memory that the original makes while it draws a picture, and which part of the program made it.</p>
+<figure class="drawing budget">
+{{drawing budget}}
+<figcaption>The share of each fiftieth of a second that goes on memory alone.</figcaption>
+</figure>
+<p>That comes to more than 70% of all the time there is, and it is a low estimate: the sums in between take time too, and I have not counted those. The wallpaper takes the most. The rules, the falling piece, the keyboard and the score, which is to say <i>the entire game</i>, take about 2%.</p>
+<p>The readme says, "The ST can do weird effects like that". I think they had a point to prove.</p>
+
+<h2 id="tune">Nine minutes in nine kilobytes</h2>
+<p>The music file is 9,520 bytes, including the code that plays it. The tune runs for 9 minutes and 20 seconds before it loops. As an MP3 it would be about 9 MB, nearly a thousand times the size. There is no audio in it, only patterns, instruments and a list of what to play next.</p>
+<p>The sound chip that plays it is about as musical as a microwave oven. It has three voices, and each can make one kind of beep. There is one hiss for them to share, and one automatic fader, to let a note die away. That is all of it. There are no drums, no bass and no instruments.</p>
+<p>So the player makes them, by changing its mind 50 times a second. A drum is a beep that falls off a cliff, from about 120 Hz to 44 Hz in a tenth of a second. A cymbal is the hiss, switched on for a single fiftieth. Long notes waver because the player keeps nudging them.</p>
+<p>The bass is the clever one. The fader is meant to turn a note down, once, slowly. Set it to go down and up again for ever, make it absurdly fast, and at 65 times a second it stops being a volume control. You can hear it. It is a new sound, a deep buzz that the chip was never given, and here it is tuned to the same note as the beep it is supposed to be fading. It is running for about a quarter of the tune.</p>
+<figure class="drawing buzz">
+{{drawing buzz}}
+<figcaption>Turn the volume up and down fast enough, and the turning is what you hear.</figcaption>
+</figure>
+
+<p>It turned out to be older than the program. It is <i>Atomix (Cybermind)</i> by Jochen Hippel, who wrote as Mad Max, and <a href="https://sndh.atari.org/?ID=2180" target="_blank" rel="noopener">the SNDH archive of ST music</a> dates it to 1990. I ran both copies side by side and they send identical instructions to the sound chip. The program thanks a good number of people in its scrolling message, but does not mention where the music came from.</p>
+
+<h2 id="speed">The speed that would not reset</h2>
+<p>That is the showing off. The rest is mistakes and short cuts, and I am just as fond of those. This one is the bug I remembered.</p>
+<p>The game has something like a kitchen timer. It counts pictures, and each time it goes off, the piece drops a row. As the levels go up, the timer is set shorter and the pieces fall faster. The obvious design is to write that setting down somewhere, in a variable. The authors scratched it into the timer itself. The number is part of an instruction in the program.</p>
+<p>That instruction is the <code>andi.w</code> below, and its number sits two bytes in, at <code>lev+2</code>. To change the speed, the routine <code>setlev</code> writes a new number over the old one. The program is rewriting itself while it runs.</p>
+<div class="pair">{{asm 00554-00562 01532-0154e}}{{ts core/game.ts :: const SPEEDS :: const SPEEDS &&& core/game.ts :: /** [setlev] Level 1 :: } }}</div>
+<p>There is a gap in the list. It has a setting for levels 2 to 6 and none for level 1, presumably because the program already starts with the right one. That is true exactly once, because nobody scratches it back for a new game. Finish a run on level 4, start again, and level 1 plays at level 4 speed. Then you reach level 2, the timer is set again, and everything slows down.</p>
+<p>This is a normal initialisation bug, but it is harder to see here. A variable called <code>speed</code> invites the question of who resets it. A constant in the middle of an instruction does not.</p>
+
+<h2 id="odds">Eight is easier than seven</h2>
+<p>The game rolls a dice to choose the next shape. There are seven shapes, but computers count in twos, and a seven-sided dice is awkward for them. It needs a division, or rolling again when the number is too high. An eight-sided one takes a single instruction. So they rolled an eight-sided dice, and put one of the shapes on it twice.</p>
+<figure class="drawing dice">
+{{drawing dice}}
+<figcaption>One shape gets two chances. The others get one.</figcaption>
+</figure>
+<div class="pair">{{asm 003ea-00402}}{{ts core/random.ts :: next(): number { :: shape(): number }}</div>
+<p>The dice is not very random, either. It gives the same 2,048 rolls in the same order, for ever. All that changes from one game to the next is where in the list you begin.</p>
+
+<h2 id="cursor">A mismatch nobody could see</h2>
+<p>The title screen has a blinking cursor. Before drawing it, the program takes a sort of photo of what is underneath, so that it can put it back later. But the photo it takes is one size, and the one it puts back is twice as wide: it saves 16 bits for each line, and restores 32.</p>
+<div class="pair">{{asm 01fc6-01fca 019d8-019dc}}{{ts core/title.ts :: private restoreUnderCursor() :: } }}</div>
+<p>So it puts back the wrong data, in the wrong place, for as long as the program has existed. It has never mattered, because the cursor is only ever over blank screen, and restoring the wrong zeros looks the same as restoring the right ones. The port copies the mistake, and a test puts something under the cursor to prove it.</p>
 
 <h2 id="glass">The monitor is harder than the game</h2>
 <p>The original never had to think about scan lines. The monitor supplied them for free, along with the glow and the slightly soft edges. A modern screen has none of that, so the port has to fake it.</p>
 <p>Dark lines between the rows are the easy part, but they take away about a fifth of the light, and the colours go flat. So the picture is brightened a little, and a blurred copy is added on top, the way bright areas spill over like a real tube.</p>
 <p>On my PC, running the game takes about 0.14 milliseconds a frame: the rules, the scroller, the wobbling logo and the drunk wallpaper. Making it look like an old monitor takes about 0.8. The authors fitted the whole game into 8 MHz. I spend most of my effort imitating the glass in front of it.</p>
 <p>You can switch it off in the Control Panel.</p>
-
-<h2 id="cursor">A mismatch nobody could see</h2>
-<p>The title screen has a blinking cursor. Before drawing it, the program saves what was underneath, and later puts it back. It saves 16-bit words and restores 32-bit ones.</p>
-<div class="pair">{{asm 01fc6-01fca 019d8-019dc}}{{ts core/title.ts :: private restoreUnderCursor() :: } }}</div>
-<p>So it puts back the wrong data, in the wrong place, for as long as the program has existed. It has never mattered, because the cursor is only ever over blank screen, and restoring the wrong zeros looks the same as restoring the right ones. The port copies the mistake, and a test puts something under the cursor to prove it.</p>
-
-<h2 id="tune">Nine minutes in nine kilobytes</h2>
-<p>The music file is 9,520 bytes, including the code that plays it. The tune runs for 9 minutes and 20 seconds before it loops. There is no audio in it, only patterns, instruments and a list of what to play next.</p>
-<p>It turned out to be older than the program. It is <i>Atomix (Cybermind)</i> by Jochen Hippel, who wrote as Mad Max, and <a href="https://sndh.atari.org/?ID=2180" target="_blank" rel="noopener">the SNDH archive of ST music</a> dates it to 1990. I ran both copies side by side and they send identical instructions to the sound chip. The program thanks a good number of people in its scrolling message, but does not mention where the music came from.</p>
 
 <h2 id="backup">Always back up your source</h2>
 <p>That same message contains a short tragedy. Part way through writing it, one of the authors saved over his own source code for another project. There was a hurried drive to a friend's house for an uncompacted copy of the program, and an attempt to turn it back into source. After a while he gave up and rewrote it. His advice to readers is never to erase your own source code.</p>

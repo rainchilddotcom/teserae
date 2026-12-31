@@ -74,7 +74,7 @@ These are the original program's own output, captured by the interpreter:
 | `src/core/` | The new game: rules, effects and drawing, with no browser code |
 | `src/video/` | Turns the game's screens into pixels, with its line-by-line colours |
 | `src/sound/` | The ST's sound chip, and the player for the tune, which is chip instructions rather than sound |
-| `src/article/` | The story of the game, which is also the boss key's blog post. Its code listings are filled in by the build |
+| `src/article/` | The story of the game, which is also the boss key's blog post. Its code listings and diagrams are filled in by the build |
 | `src/shell/` | The desktop, booting, keyboard, timing, sound output and page |
 | `src/notes/` | The handwriting on the sticky notes, and the font it was drawn from |
 | `src/index.html`, `src/page.css` | The page that the build fills in, and its styles |

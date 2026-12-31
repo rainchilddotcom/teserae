@@ -3,10 +3,12 @@
 //   {{asm 00554-00562 01532}}              address ranges in the disassembly
 //   {{ts core/game.ts :: first :: last}}   lines, by the text they start with,
 //                                          and &&& between one piece and the next
+//   {{drawing layers}}                     a diagram from drawings.mts
 //   {{file teserae.prg type}}              a file from original/, as a data: address
 import { readFileSync } from 'node:fs';
 import { PLAIN } from '../src/article/plain.ts';
-import type { Plain } from '../src/article/plain.ts';
+import type { Step } from '../src/article/plain.ts';
+import { drawing } from './drawings.mts';
 import { readWork } from './tokens.mts';
 import type { Work } from './tokens.mts';
 
@@ -91,8 +93,8 @@ function mark(listing: string, wanted: (string | undefined)[]): string {
     return `<span class="line"${step === undefined ? '' : ` data-step="${step}"`}>${l}\n</span>`;
   }).join('');
 }
-/** Under a pair of listings: what they do, in plain English, and a tour of the lines. See src/shell/explain.ts. */
-function explained(pair: string, { about, steps }: Plain): string {
+/** Under a pair of listings: a tour of the lines, in plain English. See src/shell/explain.ts. */
+function explained(pair: string, steps: Step[]): string {
   let side = -1;
   const marked = pair.replace(/<code>([\s\S]*?)<\/code>/g, (_, listing: string) => {
     side++;
@@ -100,7 +102,6 @@ function explained(pair: string, { about, steps }: Plain): string {
   });
   return `<div class="explained">
 ${marked}
-<details class="plain"><summary>In plain English</summary><p>${about}</p></details>
 <div class="guide">
 <button type="button" class="start">Explain it line by line</button>
 <div class="tour" hidden>
@@ -143,6 +144,7 @@ export function buildArticle(): string {
   if (pairs !== PLAIN.length) throw new Error('article: src/article/plain.ts does not match the listings');
   page = page.replace(/\{\{file (\S+) (\S+)\}\}/g, (_, name: string, type: string) => `data:${type};base64,${readFileSync(new URL(`original/${name}`, root)).toString('base64')}`);
   page = page.replace(/\{\{tokens (\w+)\}\}/g, (_, name: string) => tokens[name]);
+  page = page.replace(/\{\{drawing (\w+)\}\}/g, (_, name: string) => drawing(name));
   if (page.includes('{{')) throw new Error('article: a listing was not filled in');
   return page;
 }
