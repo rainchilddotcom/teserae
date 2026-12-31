@@ -12,7 +12,7 @@ GitHub tests every push, and keeps the built game for 14 days at the bottom of t
 
    It counts the AI tokens for the story page, changes the number, runs the tests, shows what is new and asks for a description, which goes at the top of the release page. Nothing is sent until you type yes. Do this on the computer with Claude Code's logs, because GitHub cannot count the tokens.
 2. It opens a page on GitHub with everything filled in. Create the pull request, and check it.
-3. Merge it. **That publishes it.** Watch it under [Actions](https://github.com/rainchilddotcom/teserae/actions). If something fails there, run it again from the same page: the tag is made last.
+3. Merge it. **That publishes it.** Watch it under [Actions](https://github.com/rainchilddotcom/teserae/actions). If something fails there, run it again from the same page: the tag is made last. If it needs a fix, merge that, then reword the description in `RELEASE.md` with another pull request: only a change to that file starts a release.
 
 If you change your mind, close the pull request and delete its branch. To change the description, edit `RELEASE.md` in the pull request, but leave its first line alone.
 
