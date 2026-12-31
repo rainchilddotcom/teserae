@@ -3,7 +3,7 @@
   "description": "An unofficial browser remake of Teserae, a 1992 Atari ST falling-blocks game",
   "homepage": "https://rainchilddotcom.github.io/teserae/",
   "repository": "github:rainchilddotcom/teserae",
-  "version": "1.0.0-rc.3",
+  "version": "1.0.0",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
   "engines": {

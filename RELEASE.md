@@ -1,3 +1,3 @@
-Teserae 1.0.0-rc.3
+Teserae 1.0.0
 
-A new "Rotate clockwise" setting, a tidier Control Panel, and touch buttons that say what they do.
+Updated the story page with diagrams/polish. Time to make 1.0.0 officially official...
