@@ -9,6 +9,8 @@ coverage/
 .env
 .env.*
 .claude/*
+# This one is shared, to keep links to cloud sessions out of commits.
+!.claude/settings.json
 
 # Editors and operating systems
 .vscode/

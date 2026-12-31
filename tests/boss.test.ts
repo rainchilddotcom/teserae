@@ -123,6 +123,7 @@ test('the chart of tokens has a bar and a note for every piece of work, in order
   assert.equal(Math.max(...bars), 100);
   work.forEach((w, i) => {
     assert.ok(w.written > 0 && w.read > 0 && w.title, w.title);
+    if (w.sessions) for (const what of ['written', 'read'] as const) assert.equal(w.sessions.reduce((n, s) => n + s[what], 0), w[what], `the sessions of ${w.title} do not add up`);
     if (i) assert.ok(Date.parse(w.date) > Date.parse(work[i - 1].date), `${w.title} is out of order`);
     assert.ok(page.includes(`aria-describedby="spent${i}"`) && page.includes(`id="spent${i}"`));
   });
